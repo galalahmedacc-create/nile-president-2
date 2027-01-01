@@ -333,7 +333,7 @@ button:focus-visible,.opt:focus-visible{outline:2px solid var(--gold);outline-of
 .herotext{padding:96px 16px 18px}
 .worldmap{min-height:0;padding:0;overflow:hidden}
 .worldmap svg{width:100%;height:auto;max-height:180px}
-.worldmap #land path,.worldmap #land{fill:#222C3A}
+.worldmap #land path,.worldmap #land{fill:#2B3846;stroke:#0A0C10;stroke-width:.6}
 .worldmap #playable path{fill:#C9A227;fill-opacity:.85;stroke:#0A0C10;stroke-width:1.2;transition:fill .2s}
 .worldmap #playable path:hover{fill:#F0D98C}
 .icon-btn svg,.crest svg{stroke-width:1.5}
@@ -390,3 +390,6 @@ button:focus-visible,.opt:focus-visible{outline:2px solid var(--gold);outline-of
   .hero{min-height:230px}
   .worldmap svg{max-height:220px}
 }
+
+.worldmap svg{max-height:210px}
+.fine .ver{display:inline-block;margin-top:6px;font-size:9px;color:var(--faint);letter-spacing:.4px;font-variant-numeric:tabular-nums}
