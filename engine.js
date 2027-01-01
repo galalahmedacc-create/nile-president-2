@@ -158,7 +158,7 @@
       flags: [], seen: [], termSeen: [], forced: [],
       proj: null, projDone: null, laterDone: null, advice: null, adv: {},
       election: null, history: [], bias: countryBias(c.code), needAdj: countryNeedAdj(c.code), dmg: countryDmg(c.code),
-      free: 0, famHist: [], famTerm: {}, negDays: 0, bankruptcies: 0, spendSum: 0, spendN: 0, bankCard: false,
+      free: 0, leg: {}, famHist: [], famTerm: {}, negDays: 0, bankruptcies: 0, spendSum: 0, spendN: 0, bankCard: false,
       series: [{ d: 1, p: Math.round(s0.p), e: Math.round(s0.e), m: s0.m }],
       headline: 'بدأت فترتك الأولى في ' + c.ar + '. البلد مستنية أول قرار.'
     };
@@ -263,6 +263,8 @@
     for (var i = 0; i < KEYS.length; i++) {
       var k = KEYS[i];
       if (typeof e[k] === 'number') {
+        /* ضرر دائم: الاختيار الوحش بيسيب أثر مايترجعش — ده اللي بيدّي اللعبة ذاكرة */
+        if (e[k] < 0) { st.leg = st.leg || {}; st.leg[k] = Math.min(5, (st.leg[k] || 0) + (-e[k]) * 0.15); }
         var v = e[k] > 0 ? e[k] * GAIN : e[k] * LOSS * (st.dmg || 1);
         st[k] = clamp(st[k] + v, 0, 100);
       }
@@ -569,7 +571,10 @@
   }
 
   function runElection(st) {
-    var votes = Math.round(0.5 * st.p + 0.16 * st.e + 0.12 * st.s + 0.12 * st.a + 0.1 * st.r) + (st.bias || 0);
+    var base = 0.5 * st.p + 0.16 * st.e + 0.12 * st.s + 0.12 * st.a + 0.1 * st.r;
+    var leg = st.leg || {}, legSum = 0;
+    for (var lk in leg) legSum += leg[lk];
+    var votes = Math.round(base - legSum * 0.3) + (st.bias || 0);
     if ((st.free || 0) >= 12) votes -= 1;
     votes = clamp(votes, 0, 100);
     var need = NEEDS[Math.min(st.term - 1, NEEDS.length - 1)] - (st.needAdj || 0);
@@ -624,7 +629,7 @@
   }
 
   root.NILE = {
-    VERSION: 'v21.25',
+    VERSION: 'v21.26',
     TERM_DAYS: TERM_DAYS, TERMS: TERMS, KEYS: KEYS, NAMES: NAMES, NEEDS: NEEDS, ADVISORS: ADVISORS,
     newGame: newGame, drawCard: drawCard, choose: choose, chooseEvent: chooseEvent, advance: advance,
     runElection: runElection, continueFromOutcome: continueFromOutcome, continueFromEvent: continueFromEvent,
