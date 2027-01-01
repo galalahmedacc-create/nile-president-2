@@ -7,7 +7,7 @@
   var KEYS = ['p', 'e', 'a', 's', 'r'];
   var NAMES = { p: 'الشعب', e: 'الاقتصاد', a: 'الجيش', s: 'الأمن', r: 'السمعة', m: 'الخزينة' };
   var REASON_KEY = { people: 'p', economy: 'e', security: 's', army: 'a', reputation: 'r' };
-  var NEEDS = [54, 53, 53];
+  var NEEDS = [53, 53, 52];
   var BUDGET_MIN = 60, BUDGET_MAX = 180;
   var GAIN = 0.50, LOSS = 1.60;
   var SAT = 62, SAT_DECAY = 0.33, FLOOR = 42, FLOOR_GAIN = 0.3;
@@ -561,7 +561,7 @@
   }
 
   root.NILE = {
-    VERSION: 'v21.7.4',
+    VERSION: 'v21.7.5',
     TERM_DAYS: TERM_DAYS, TERMS: TERMS, KEYS: KEYS, NAMES: NAMES, NEEDS: NEEDS, ADVISORS: ADVISORS,
     newGame: newGame, drawCard: drawCard, choose: choose, chooseEvent: chooseEvent, advance: advance,
     runElection: runElection, continueFromOutcome: continueFromOutcome, continueFromEvent: continueFromEvent,
