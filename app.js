@@ -328,8 +328,13 @@
   }
 
   function spark(key, color, label, unit) {
-    var data = (S.series || []).map(function (x) { return x[key]; });
-    if (data.length < 2) data = [data[0] || 0, data[0] || 0];
+    var raw = (S.series || []).map(function (x) { return x[key]; });
+    if (raw.length < 3) {
+      return '<div class="chart"><div class="chead"><span class="cl" style="color:' + color + '">' +
+        ic(key === 'm' ? 'treasury' : key) + label + '</span><span class="cv" dir="ltr">' + (raw[0] || 0) + '<small>' + unit + '</small></span></div>' +
+        '<div class="cwait">الخط هيبدأ يترسم بعد كام يوم من الحكم</div></div>';
+    }
+    var data = raw;
     var w = 300, h = 78, pad = 4;
     var min = Math.min.apply(null, data), max = Math.max.apply(null, data);
     if (max - min < 4) { var mid = (max + min) / 2; min = mid - 2; max = mid + 2; }
