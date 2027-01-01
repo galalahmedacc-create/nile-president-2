@@ -299,8 +299,8 @@
     var flag = art ? '<img class="rflag" src="art/flags/' + art + '.svg" alt="">'
       : (HAS_FLAG[c.code] ? '<img class="rflag" src="flags/' + c.code.toLowerCase() + '.png" alt="">' : '<span class="rflag ph">' + String(c.ar).replace(/^ال/, '').slice(0, 1) + '</span>');
     return '<div class="resumecard">' +
-      '<div class="rhead2">' + flag + '<div><b>' + c.ar + '</b><span>يوم ' + st.day + ' من ' + total + ' · الفترة ' + st.term + ' من ' + N.TERMS + '</span></div></div>' +
-      (last ? '<div class="rlast"><i>آخر قرار — يوم ' + last.day + '</i><span>' + last.title + ' · ' + last.choice + '</span></div>' : '') +
+      '<div class="rhead2">' + flag + '<div><b>' + c.ar + '</b><span>' + stamp(st.day) + ' + ' · الفترة ' + st.term + ' من ' + N.TERMS + '</span></div></div>' +
+      (last ? '<div class="rlast"><i>آخر قرار — ' + stamp(last.day) + '</i><span>' + last.title + ' · ' + last.choice + '</span></div>' : '') +
       '<div class="rstats">' + stats + '<span class="rs gold"><i>الخزينة</i><b>' + Math.round(st.m) + ' مليار</b></span></div>' +
       '<button class="btn btn-primary" data-act="resume">كمّل حكمك' + ic('arrow') + '</button>' +
       '<button class="btn btn-quiet" data-act="newCountry">بلد جديدة</button>' +
