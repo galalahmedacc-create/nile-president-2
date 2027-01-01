@@ -37,13 +37,14 @@
     var events = (pack.events || []).map(function (e) {
       return {
         id: e.id, k: 'news', h: e.title || '', c: e.country || 'EG',
-        t: (e.report ? e.report + ' ' : '') + (e.text || ''),
+        t: (e.text || e.report || ''),
         report: e.report || '',
         opts: (e.choices || []).map(opt)
       };
     }).filter(function (e) { return e.id && e.h; });
     if (events.length) {
       var legacy = (window.EVENTS || []).filter(function (e) { return !e.opts; });
+      legacy.forEach(function (e) { if (!e.c) e.c = 'EG'; });
       window.EVENTS = events.concat(legacy);
     }
 
