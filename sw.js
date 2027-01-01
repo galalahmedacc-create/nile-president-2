@@ -1,5 +1,5 @@
 const C='nile-1798798377';
-const F=['./','./index.html','./styles.css','./app.js','./engine.js','./data.js','./data2.js','./data3.js','./countries.js','./wb.js','./content-pack.js','./art/maps/world.svg','./gen.js','./adapter.js','./maps.js','./events.js','./manifest.webmanifest','./icon-192.png','./manifest.webmanifest'];
+const F=['./','./index.html','./styles.css','./app.js','./engine.js','./data.js','./data2.js','./data3.js','./countries.js','./wb.js','./content-pack.js','./art/maps/world.svg','./gen.js','./adapter.js','./maps.js','./events.js','./manifest.webmanifest','./icon-192.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(F.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{
