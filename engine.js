@@ -7,7 +7,7 @@
   var KEYS = ['p', 'e', 'a', 's', 'r'];
   var NAMES = { p: 'الشعب', e: 'الاقتصاد', a: 'الجيش', s: 'الأمن', r: 'السمعة', m: 'الخزينة' };
   var REASON_KEY = { people: 'p', economy: 'e', security: 's', army: 'a', reputation: 'r' };
-  var NEEDS = [56, 56, 55];
+  var NEEDS = [55, 55, 54];
   var BUDGET_MIN = 60, BUDGET_MAX = 180;
   var GAIN = 0.50, LOSS = 1.60;
   var SAT = 62, SAT_DECAY = 0.33, FLOOR = 42, FLOOR_GAIN = 0.3;
@@ -161,15 +161,21 @@
         }
       }
     }
-    if (st.forced && st.forced.length) {
+    while (st.forced && st.forced.length) {
       var forcedId = st.forced.shift();
+      if ((st.seen || []).indexOf(forcedId) !== -1 || (st.termSeen || []).indexOf(forcedId) !== -1) continue;
       markSeen(st, forcedId);
       return forcedId;
     }
     var crisis = rnd(st) < CRISIS_P;
     if (crisis) {
       if (!st.cdeck.length) st.cdeck = shuffled(st, eligible(st, root.CRISES || []).map(function (c) { return c.id; }));
-      if (!st.cdeck.length) st.cdeck = shuffled(st, (root.CRISES || []).map(function (c) { return c.id; }));
+      if (!st.cdeck.length) {
+        var cfresh = (root.CRISES || []).filter(function (c) {
+          return (st.seen || []).indexOf(c.id) === -1 && (st.termSeen || []).indexOf(c.id) === -1;
+        });
+        if (cfresh.length) st.cdeck = shuffled(st, cfresh.map(function (c) { return c.id; }));
+      }
       if (st.cdeck.length) { var cid = st.cdeck.shift(); markSeen(st, cid); return cid; }
     }
     if (!st.deck.length) st.deck = shuffled(st, eligible(st, pool(st)).map(function (c) { return c.id; }));
@@ -183,7 +189,10 @@
       }
     }
     for (var guard = 0; guard < 10; guard++) {
-      if (!st.deck.length) st.deck = shuffled(st, pool(st).map(function (c) { return c.id; }));
+      if (!st.deck.length) {
+        var dFresh = pool(st).filter(function (c) { return (st.seen || []).indexOf(c.id) === -1; });
+        st.deck = shuffled(st, (dFresh.length ? dFresh : pool(st)).map(function (c) { return c.id; }));
+      }
       var did = st.deck.shift();
       if (!did) continue;
       var cand = findCard(did);
@@ -552,7 +561,7 @@
   }
 
   root.NILE = {
-    VERSION: 'v21.7.2',
+    VERSION: 'v21.7.3',
     TERM_DAYS: TERM_DAYS, TERMS: TERMS, KEYS: KEYS, NAMES: NAMES, NEEDS: NEEDS, ADVISORS: ADVISORS,
     newGame: newGame, drawCard: drawCard, choose: choose, chooseEvent: chooseEvent, advance: advance,
     runElection: runElection, continueFromOutcome: continueFromOutcome, continueFromEvent: continueFromEvent,
