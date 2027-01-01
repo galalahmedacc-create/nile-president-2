@@ -214,7 +214,8 @@
     }
     for (var guard = 0; guard < 10; guard++) {
       if (!st.deck.length) {
-        var dFresh = pool(st).filter(function (c) { return (st.seen || []).indexOf(c.id) === -1; });
+        var dFresh = pool(st).filter(function (c) { return (st.termSeen || []).indexOf(c.id) === -1; });
+        if (!dFresh.length) { st.termSeen = []; dFresh = pool(st).filter(function (c) { return (st.seen || []).indexOf(c.id) === -1; }); }
         st.deck = shuffled(st, (dFresh.length ? dFresh : pool(st)).map(function (c) { return c.id; }));
       }
       var did = st.deck.shift();
@@ -226,8 +227,10 @@
       markSeen(st, did);
       return did;
     }
-    var any = pool(st)[0];
-    if (any && !lockMask(st, any).every(Boolean)) { markSeen(st, any.id); return any.id; }
+    var fresh2 = pool(st).filter(function (c) { return (st.termSeen || []).indexOf(c.id) === -1 && !lockMask(st, c).every(Boolean); });
+    if (!fresh2.length) { st.termSeen = []; fresh2 = pool(st).filter(function (c) { return !lockMask(st, c).every(Boolean); }); }
+    var any = fresh2[0];
+    if (any) { markSeen(st, any.id); return any.id; }
     if (!root.__emptyCard) {
       root.__emptyCard = { id: 'empty_treasury', who: 'وزير المالية', tag: 'موازنة', title: 'الخزينة فاضية',
         body: 'مفيش سيولة كافية لأي قرار من الملفات المفتوحة. لازم تختار توفير أو تمويل قبل أي حاجة جديدة.',
@@ -536,11 +539,19 @@
     if (st.m < 0) st.e = clamp(st.e - 1.0, 0, 100);
     if (checkEnd(st)) { st.phase = st.mercy ? 'mercy' : 'over'; return; }
     st.negDays = (st.m < 0) ? (st.negDays || 0) + 1 : 0;
+    var bank = false;
     if (st.negDays >= 3) {
       if ((st.bankruptcies || 0) >= 1) { st.over = { reason: 'money', day: st.day, term: st.term }; st.phase = 'over'; return; }
-      /* كارت الإفلاس قرار مش يوم: مالوش يزوّد التقويم */
-      st.bankObj = bankruptCard(st); root.__bankCard = st.bankObj; st.bankCard = true;
-      st.bankruptcies = (st.bankruptcies || 0) + 1; st.cur = '__bankrupt'; st.phase = 'decision'; return;
+      bank = true;
+    }
+    if (st.day % TERM_DAYS === 0) { runElection(st); }
+    else {
+      st.day += 1;
+      if (bank) {
+        st.bankObj = bankruptCard(st); root.__bankCard = st.bankObj; st.bankCard = true;
+        st.bankruptcies = (st.bankruptcies || 0) + 1; st.cur = '__bankrupt';
+      } else { st.cur = drawCard(st); }
+      st.phase = 'decision';
     }
     if (st.day % TERM_DAYS === 0) { runElection(st); }
     else { st.day += 1; st.cur = drawCard(st); st.phase = 'decision'; }
@@ -602,7 +613,7 @@
   }
 
   root.NILE = {
-    VERSION: 'v21.16',
+    VERSION: 'v21.17',
     TERM_DAYS: TERM_DAYS, TERMS: TERMS, KEYS: KEYS, NAMES: NAMES, NEEDS: NEEDS, ADVISORS: ADVISORS,
     newGame: newGame, drawCard: drawCard, choose: choose, chooseEvent: chooseEvent, advance: advance,
     runElection: runElection, continueFromOutcome: continueFromOutcome, continueFromEvent: continueFromEvent,
