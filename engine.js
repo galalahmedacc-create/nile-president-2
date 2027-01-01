@@ -106,6 +106,11 @@
   }
   function findCard(id, st) {
     if (id === '__bankrupt') return (st && st.bankObj) || root.__bankCard || null;
+    /* ديك البلد الأول: نفس الـid في data.js كان بيظلّل كارت الحزمة (١٨٠/١٨٠ في مصر) */
+    if (st && st.country && root.COUNTRY_CARDS && root.COUNTRY_CARDS[st.country]) {
+      var own = byId(root.COUNTRY_CARDS[st.country], id);
+      if (own) return ensurePlayable(own);
+    }
     var hit = byId(root.DECISIONS || [], id) || byId(root.CRISES || [], id);
     if (hit) return ensurePlayable(hit);
     var cc = root.COUNTRY_CARDS || {};
@@ -619,7 +624,7 @@
   }
 
   root.NILE = {
-    VERSION: 'v21.21',
+    VERSION: 'v21.22',
     TERM_DAYS: TERM_DAYS, TERMS: TERMS, KEYS: KEYS, NAMES: NAMES, NEEDS: NEEDS, ADVISORS: ADVISORS,
     newGame: newGame, drawCard: drawCard, choose: choose, chooseEvent: chooseEvent, advance: advance,
     runElection: runElection, continueFromOutcome: continueFromOutcome, continueFromEvent: continueFromEvent,
