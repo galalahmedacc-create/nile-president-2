@@ -405,3 +405,16 @@ button:focus-visible,.opt:focus-visible{outline:2px solid var(--gold);outline-of
 .hud2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .hud2 .cell:nth-child(5){grid-column:1 / -1}
 .hud2 .cell.treasury{grid-column:1 / -1}
+
+/* ---------- live map + live numbers ---------- */
+.worldmap svg{transition:filter .3s}
+.worldmap #playable g{cursor:default}
+.worldmap #playable g path{fill:#2E3B4C;stroke:#0A0C10;stroke-width:.7;transition:fill .35s var(--ease)}
+.worldmap #playable g.on path{fill:#D8B45F;stroke:#F0D98C;stroke-width:1}
+.worldmap #playable g:hover path{fill:#4A5B72}
+.hud2 .cv{transition:color .25s}
+.hud2 .cv.flashup{animation:flashUp .9s var(--ease)}
+.hud2 .cv.flashdn{animation:flashDn .9s var(--ease)}
+@keyframes flashUp{0%{color:#8FCBAF;transform:translateY(-2px)}60%{color:#8FCBAF}100%{color:var(--text);transform:none}}
+@keyframes flashDn{0%{color:#DFA79A;transform:translateY(2px)}60%{color:#DFA79A}100%{color:var(--text);transform:none}}
+@media (prefers-reduced-motion:reduce){.worldmap svg{transition:none}.hud2 .cv.flashup,.hud2 .cv.flashdn{animation:none}}
