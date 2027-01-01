@@ -201,7 +201,10 @@
       }).slice(0, 30);
       return '<div class="cgrid">' + (hits.length ? hits.map(countryRow).join('') : '<div class="nores">مفيش بلد بالاسم ده</div>') + '</div>';
     }
-    var featured = list.filter(function (c) { return c.featured; });
+    var ORDER = ['EG', 'SA', 'AE', 'TR', 'MA', 'JO'];
+    var featured = list.filter(function (c) { return c.featured; }).sort(function (a, b) {
+      return ORDER.indexOf(a.code) - ORDER.indexOf(b.code);
+    });
     var regions = {};
     list.forEach(function (c) {
       if (c.featured) return;
@@ -229,8 +232,8 @@
       '<div class="selhead"><h1>اختار البلد</h1>' +
         '<p>هتحكم بلد حقيقية بأرقامها الحقيقية: سكان، اقتصاد، تضخم، جيش، ومشاكلها اللي على الأرض.</p></div>' +
       (saved ? '<button class="btn btn-secondary" data-act="resume" style="margin:0 var(--gut) 12px">كمّل حكمك في ' + N.country(saved.country).ar + ' — يوم ' + saved.day + ic('arrow') + '</button>' : '') +
-      '<div class="searchwrap"><input id="q" class="search" type="search" placeholder="دوّر على بلد… (' + list.length + ' بلد)" autocomplete="off">' +
-        '<span class="scount">' + list.length + '</span></div>' +
+      '<div class="searchwrap"><input id="q" class="search" type="search" placeholder="دوّر على بلد — ' + list.length + ' بلد" autocomplete="off">' +
+        '</div>' +
       '<div id="clist">' + countryList() + '</div>' +
       '<p class="fine">الأرقام من بيانات البنك الدولي (آخر سنة متاحة). اللعبة تقديرية، والقرارات مش منسوبة لأي شخص حقيقي.</p>' +
       '</div>';
