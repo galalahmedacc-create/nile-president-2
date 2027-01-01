@@ -7,3 +7,6 @@
 لعبة من غير أي مكتبات — HTML/CSS/JS بس، وبتشتغل أوفلاين كـPWA.
 
 اللعب: https://galalahmedacc-create.github.io/nile-president/
+
+
+<!-- rebuild trigger 1798798918 -->
