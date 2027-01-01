@@ -114,6 +114,14 @@
     var years = ['الأولى', 'التانية', 'التالتة', 'الرابعة'];
     return 'السنة ' + years[Math.min(3, x.y - 1)] + ' · ' + MONTHS[x.m - 1];
   }
+  function months(n) {
+    n = Math.abs(Math.round(n));
+    if (n === 0) return '0 شهر';
+    if (n === 1) return 'شهر';
+    if (n === 2) return 'شهرين';
+    if (n <= 10) return n + ' شهور';
+    return n + ' شهر';
+  }
   function hashStr(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
 
   function statCell(k) {
@@ -160,7 +168,8 @@
       '<div class="tbright">' +
         '<div class="meta-pill">' + ic('clock', 'width:12px;height:12px;stroke:var(--faint);fill:none;stroke-width:1.4') +
           '<span>' + stamp(S.day) + '</span>' +
-          '<span class="sep">·</span><span>الفترة</span><b>' + S.term + '</b><span>من ' + N.TERMS + '</span></div>' +
+          '<span class="sep">·</span><span>الفترة</span><b>' + S.term + '</b><span>من ' + N.TERMS + '</span>' +
+          '<span class="sep">·</span><span class="cd">فاضل ' + months(Math.max(1, N.TERM_DAYS - (S.day % N.TERM_DAYS || N.TERM_DAYS))) + '</span></div>' +
         '<button class="icon-btn" data-act="charts" aria-label="الأداء">' + ic('trend') + '</button>' +
         '<button class="icon-btn" data-act="menu" aria-label="القايمة">' + ic('settings') + '</button>' +
         (showSound ? '<button class="icon-btn' + (soundOn ? ' on' : '') + '" data-act="sound" aria-label="الصوت">' + ic(soundOn ? 'volume' : 'mute') + '</button>' : '') +
@@ -176,7 +185,7 @@
     if (!S.proj) return '';
     var pct = Math.round((1 - S.proj.left / S.proj.days) * 100);
     return '<div class="proj"><div class="ptop">' + ic('project') + '<span>' + S.proj.title + '</span>' +
-      '<b>' + (S.proj.left <= 1 ? 'بيكمل الشهر ده' : (S.proj.left - 1) + ' شهر للباقي') + '</b></div>' +
+      '<b>' + (S.proj.left <= 1 ? 'بيكمل الشهر ده' : 'فاضل ' + months(S.proj.left - 1)) + '</b></div>' +
       '<div class="pbar"><span style="width:' + Math.max(4, Math.min(100, pct)) + '%"></span></div></div>';
   }
 
@@ -189,7 +198,10 @@
         ? '<path d="M9 14V4M4.6 8.4L9 4l4.4 4.4"/>'
         : '<path d="M9 4v10M4.6 9.6L9 14l4.4-4.4"/>';
       var svg = '<svg viewBox="0 0 18 18">' + arrow + '</svg>';
-      return '<span class="hint ' + cls + '">' + svg + (x.strong ? svg : '') + x.name + '</span>';
+      var amt = x.k === 'm' ? (Math.abs(Math.round(x.v || 0)) + ' مليار') : (Math.abs(Math.round(x.v || 0)) + '');
+      var sign = x.dir === 'up' ? '+' : '−';
+      return '<span class="hint ' + cls + '">' + svg + (x.strong ? svg : '') + x.name +
+        (x.k === 'm' || x.strong ? ' <b class="amt">' + sign + amt + '</b>' : '') + '</span>';
     }).join('') + '</span>';
   }
 
@@ -473,6 +485,60 @@
       '</div>';
   }
 
+  function drawCard() {
+    if (!S) return;
+    var W = 1080, H = 1350;
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var g = cv.getContext('2d');
+    g.fillStyle = '#0A0C10'; g.fillRect(0, 0, W, H);
+    var grad = g.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, 'rgba(198,161,91,.16)'); grad.addColorStop(.45, 'rgba(10,12,16,0)');
+    g.fillStyle = grad; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(198,161,91,.35)'; g.lineWidth = 3; g.strokeRect(34, 34, W - 68, H - 68);
+    var c = C(), end = (window.ENDINGS || {})[S.over && S.over.reason] || {};
+    g.direction = 'rtl'; g.textAlign = 'right'; g.fillStyle = '#F2EFE8';
+    g.font = '600 64px system-ui, sans-serif'; g.fillText(c.ar, W - 84, 170);
+    g.font = '500 34px system-ui, sans-serif'; g.fillStyle = '#C6A15B';
+    g.fillText(end.badge || 'حكم البلدان', W - 84, 226);
+    g.font = '700 74px system-ui, sans-serif'; g.fillStyle = '#FBF8F1';
+    var title = end.title || 'نهاية الحكم';
+    g.fillText(title.slice(0, 22), W - 84, 340);
+    g.font = '400 36px system-ui, sans-serif'; g.fillStyle = '#B7BEC9';
+    var story = (end.story || '').slice(0, 90);
+    g.fillText(story.slice(0, 44), W - 84, 400);
+    g.fillText(story.slice(44, 88), W - 84, 448);
+    var stats = [['الشعب', S.p], ['الاقتصاد', S.e], ['الأمن', S.s], ['الجيش', S.a], ['السمعة', S.r]];
+    var y = 560;
+    g.font = '600 32px system-ui, sans-serif';
+    stats.forEach(function (st) {
+      g.fillStyle = '#B7BEC9'; g.fillText(st[0], W - 84, y);
+      g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(300, y - 26, 660, 14);
+      g.fillStyle = '#C6A15B'; g.fillRect(960 - 660 * (st[1] / 100), y - 26, 660 * (st[1] / 100), 14);
+      g.fillStyle = '#F2EFE8'; g.fillText(Math.round(st[1]) + '%', 250, y);
+      y += 78;
+    });
+    g.fillStyle = '#79828F'; g.font = '400 28px system-ui, sans-serif';
+    var hist = (S.history || []).slice(-3).map(function (h) { return '• ' + h.title; });
+    var hy = y + 40;
+    hist.forEach(function (t) { g.fillText(t.slice(0, 40), W - 84, hy); hy += 46; });
+    g.fillStyle = '#C6A15B'; g.font = '600 30px system-ui, sans-serif';
+    g.fillText('حكم البلدان — ' + c.ar + ' · ' + (S.day || 45) + ' قرار', W - 84, H - 110);
+    g.fillStyle = '#59616C'; g.font = '400 24px system-ui, sans-serif';
+    g.fillText('galalahmedacc-create.github.io/nile-president-2', W - 84, H - 66);
+    cv.toBlob(function (blob) {
+      if (!blob) return;
+      var url = URL.createObjectURL(blob);
+      if (navigator.canShare && navigator.canShare({ files: [new File([blob], 'rule.png', { type: 'image/png' })] })) {
+        navigator.share({ files: [new File([blob], 'حكم-' + c.ar + '.png', { type: 'image/png' })], title: 'حكم ' + c.ar }).catch(function () {});
+        return;
+      }
+      var a = document.createElement('a'); a.href = url; a.download = 'حكم-' + c.code + '.png';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    }, 'image/png');
+    toast('جهزت الصورة');
+  }
+
   function over() {
     var o = S.over || { reason: 'election' };
     var end = (window.ENDINGS || {})[o.reason] || (window.ENDINGS || {}).election;
@@ -489,6 +555,7 @@
       '<p class="story">' + end.story + '</p>' +
       '<div class="stats">' + cells + '</div>' +
       actions('<button class="btn btn-primary" data-act="new">حكم جديد' + ic('arrow') + '</button>' +
+        '<button class="btn btn-secondary" data-act="share">شارك حكمك' + ic('arrow') + '</button>' +
         '<button class="btn btn-quiet" data-act="history">السجل الكامل</button>') +
       '</div>';
   }
@@ -711,9 +778,15 @@
   }
 
   /* ---------- actions ---------- */
+  function stampPress(el) {
+    if (!el) return;
+    el.classList.add('pressed');
+    setTimeout(function () { el.classList.remove('pressed'); }, 180);
+  }
   function pick(i) {
     if (!S || S.phase !== 'decision') return;
     snapshot();
+    stampPress(document.querySelector('.opt[data-i="' + i + '"]'));
     var res = N.choose(S, i);
     if (!res) { toast('القرار ده مش متاح — الخزينة مش كفاية'); return; }
     sfx('tap');
@@ -798,6 +871,7 @@
       render();
       if (S.away) toast('غبت فترة — الشارع اتكلم');
     }
+    else if (act === 'share') drawCard();
     else if (act === 'history') historySheet();
     else if (act === 'rules') rulesSheet();
     else if (act === 'menu') menuSheet();
