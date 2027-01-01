@@ -155,6 +155,7 @@
           '<span>اليوم</span><b>' + S.day + '</b>' +
           '<span class="sep">·</span><span>الفترة</span><b>' + S.term + '</b><span>من ' + N.TERMS + '</span></div>' +
         '<button class="icon-btn" data-act="charts" aria-label="الأداء">' + ic('trend') + '</button>' +
+        '<button class="icon-btn" data-act="menu" aria-label="القايمة">' + ic('settings') + '</button>' +
         (showSound ? '<button class="icon-btn' + (soundOn ? ' on' : '') + '" data-act="sound" aria-label="الصوت">' + ic(soundOn ? 'volume' : 'mute') + '</button>' : '') +
       '</div></div>';
   }
@@ -166,7 +167,7 @@
 
   function projBar() {
     if (!S.proj) return '';
-    var pct = Math.round((1 - (S.proj.left - 1) / S.proj.days) * 100);
+    var pct = Math.round((1 - S.proj.left / S.proj.days) * 100);
     return '<div class="proj"><div class="ptop">' + ic('project') + '<span>' + S.proj.title + '</span>' +
       '<b>' + Math.max(0, S.proj.left - 1) + ' يوم للباقي</b></div>' +
       '<div class="pbar"><span style="width:' + Math.max(4, Math.min(100, pct)) + '%"></span></div></div>';
@@ -344,8 +345,9 @@
         '</div>' + projBar() +
       '</div>' +
       '<div class="gright"><div class="opts">' + opts + '</div>' +
-        actions('<div class="dual"><button class="btn btn-quiet" data-act="history">السجل</button>' +
-          '<button class="btn btn-quiet" data-act="rules">إزاي بتتلعب</button></div>') +
+        actions('<button class="btn btn-quiet" data-act="bail">انسحاب من القرار (الشعب −2%)</button>' +
+          '<div class="dual"><button class="btn btn-quiet" data-act="history">السجل</button>' +
+          '<button class="btn btn-quiet" data-act="menu">القايمة</button></div>') +
       '</div></div>';
   }
 
@@ -451,7 +453,7 @@
       ['أيام في الحكم', S.day], ['فترات كاملة', Math.max(0, S.term - (win ? 0 : 1))],
       ['الشعب', r(S.p) + '%'], ['الاقتصاد', r(S.e) + '%'],
       ['الجيش', r(S.a) + '%'], ['الأمن', r(S.s) + '%'],
-      ['السمعة', r(S.r) + '%'], ['الخزينة', r(S.m) + ' «مليار» (زي الثابتة)']
+      ['السمعة', r(S.r) + '%'], ['الخزينة', r(S.m) + ' مليار $']
     ].map(function (c) { return '<div class="cell"><i>' + c[0] + '</i><b>' + c[1] + '</b></div>'; }).join('');
     return '<div class="screen end">' +
       '<div class="badge ' + (win ? 'win' : 'lose') + '">' + end.badge + '</div>' +
@@ -634,7 +636,7 @@
     var rows = [
       ['clock', 'كل يوم قرار واحد. مفيش يوم بيعدي من غير ما تختار.'],
       ['people', 'المؤشرات: الشعب، الاقتصاد، الجيش، الأمن، السمعة. كل واحد من 0 لـ100.'],
-      ['treasury', 'الخزينة بالدولار: بتبدأ ' + N.budgetOf(c) + ' «مليار» (زي الثابتة) (تقدير 35% من ناتج ' + c.ar + ')، والدخل اليومي حوالي ' + N.income(S || { m0: N.budgetOf(c), e: 55 }) + ' مليار. الاختيار الغالي بيتقفل لو الخزينة مش كفاية.'],
+      ['treasury', 'الخزينة بالدولار: بتبدأ ' + N.budgetOf(c) + ' مليار $ (تقدير 35% من ناتج ' + c.ar + ')، والدخل اليومي حوالي ' + N.income(S || { m0: N.budgetOf(c), e: 55 }) + ' مليار. الاختيار الغالي بيتقفل لو الخزينة مش كفاية.'],
       ['trend', 'مش كل أثر ظاهر. بعض الاختيارات أثرها بيظهر بعد أيام، وبعضها بيفتح مشروع 4 أيام بشريط تقدم.'],
       ['alert', 'بعد كل قرار ممكن يجي حدث طارئ بقراره.'],
       ['ballot', 'كل 15 يوم انتخابات. الحد المطلوب: ' + N.NEEDS.join(' / ') + ' للتلات فترات.'],
@@ -649,6 +651,14 @@
       '<div style="height:8px"></div><button class="btn btn-quiet" data-act="changeCountry">تغيير البلد (هيبدأ حكم جديد)</button>');
   }
 
+  function menuSheet() {
+    openSheet('<h3>القايمة</h3>' +
+      '<button class="btn btn-quiet" data-act="rules" style="margin-bottom:8px">إزاي بتتلعب</button>' +
+      '<button class="btn btn-quiet" data-act="history" style="margin-bottom:8px">سجل القرارات</button>' +
+      '<button class="btn btn-quiet" data-act="charts" style="margin-bottom:8px">الأداء</button>' +
+      '<button class="btn btn-quiet" data-act="changeCountry">تغيير البلد (حكم جديد)</button>' +
+      '<div style="height:8px"></div><button class="btn btn-quiet" data-act="closeSheet">اقفل</button>');
+  }
   function confirmSheet(code) {
     var c = N.country(code);
     flyTo(code);
@@ -659,7 +669,7 @@
         '<div class="cf"><i>الناتج</i><b><bdi dir="ltr">' + fmtN(c.gdp) + ' $</bdi></b></div>' +
         '<div class="cf"><i>تضخم</i><b><bdi dir="ltr">' + (c.infl || 0) + '%</bdi></b></div>' +
         '<div class="cf"><i>بطالة</i><b><bdi dir="ltr">' + (c.unemp || 0) + '%</bdi></b></div>' +
-        '<div class="cf"><i>الخزينة</i><b><bdi dir="ltr">' + s0.m + ' «مليار» (زي الثابتة)</bdi></b></div>' +
+        '<div class="cf"><i>الخزينة</i><b><bdi dir="ltr">' + s0.m + ' مليار $</bdi></b></div>' +
         '<div class="cf"><i>العملة</i><b>' + (c.cur || 'دولار') + '</b></div>' +
       '</div>' +
       (c.issues && c.issues.length ? '<p style="margin-top:10px">أهم الملفات: ' + c.issues.slice(0, 3).join(' · ') + '</p>' : '') +
@@ -747,6 +757,7 @@
     else if (act === 'resume') { S = loadSave(); if (!S) { render(); return; } prevStats = null; render(); }
     else if (act === 'history') historySheet();
     else if (act === 'rules') rulesSheet();
+    else if (act === 'menu') menuSheet();
     else if (act === 'sound') toggleSound();
     else if (act === 'charts') chartSheet();
     else if (act === 'changeCountry') { closeSheet(); S = null; clearSave(); render(); }
@@ -760,6 +771,7 @@
     if (act === 'closeSheet') closeSheet();
     else if (act === 'closeTut') { try { localStorage.setItem('nile.tut.v2', '1'); } catch (err) {} closeSheet(); }
     else if (act === 'rules') rulesSheet();
+    else if (act === 'menu') menuSheet();
     else if (act === 'start') startNew(btn.getAttribute('data-code'));
     else if (act === 'changeCountry') { closeSheet(); S = null; clearSave(); render(); }
   });
