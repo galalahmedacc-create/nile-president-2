@@ -15,9 +15,24 @@
   function opt(c) {
     return { id: c.id, t: c.text || c.t || '', e: eff(c.effects || c.e), out: c.consequence || c.out || '', why: c.note };
   }
+  var SPEAK = { p: 'المتحدث الحكومي', e: 'وزير المالية', a: 'وزير الدفاع', s: 'وزير الداخلية', r: 'وزيرة الخارجية', m: 'وزير المالية' };
+  var TAGW = { p: 'شارع', e: 'اقتصاد', a: 'دفاع', s: 'أمن', r: 'سياسة خارجية', m: 'موازنة' };
+  function lead(card) {
+    var sum = {};
+    (card.opts || []).forEach(function (o) {
+      for (var k in (o.e || {})) { if (['p','e','a','s','r','m'].indexOf(k) !== -1) sum[k] = (sum[k] || 0) + o.e[k]; }
+    });
+    var best = null, hi = 0;
+    for (var k2 in sum) { var v = Math.abs(sum[k2]); if (v > hi) { hi = v; best = k2; } }
+    return best;
+  }
   function card(d) {
+    var c0 = { id: d.id, who: d.who, tag: d.tag, opts: (d.choices || d.opts || []).map(opt) };
+    var k = lead(c0);
+    var generic = !d.who || /مجلس الوزراء|مجلس الوزراء|الحكومة/.test(d.who);
     return {
-      id: d.id, who: String(d.who || 'مجلس الوزراء').replace(/[\s—–-]+$/, ''), tag: d.tag || 'قرار',
+      id: d.id, who: generic ? (SPEAK[k] || 'المتحدث الحكومي') : String(d.who).replace(/[\s—–-]+$/, ''),
+      tag: (!d.tag || d.tag === 'قرار') ? (TAGW[k] || 'قرار') : d.tag,
       title: d.title || '', body: d.situation || d.body || '',
       c: d.country || 'EG', crisis: !!d.crisis,
       opts: (d.choices || d.opts || []).map(opt)
