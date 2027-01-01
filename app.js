@@ -127,8 +127,8 @@
       ['p', 'e', 's', 'a', 'r'].map(statCell).join('') +
       '<div class="cell treasury' + (S.m < 0 ? ' neg' : '') + '">' +
         '<div class="ctop"><span class="cn" style="color:var(--gold2)">' + ic('treasury') + 'الخزينة</span>' +
-        '<span class="cv" data-num="m">' + mv + '<small>مليار $</small></span></div>' +
-        '<div class="cst">' + (S.m < 0 ? 'في العجز — القرارات الغالية مقفولة' : 'دخل يومي ' + N.income(S) + ' مليار $') + '</div>' +
+        '<span class="cv" data-num="m">' + mv + '<small>مليار دولار</small></span></div>' +
+        '<div class="cst">' + (S.m < 0 ? 'في العجز — القرارات الغالية مقفولة' : 'دخل يومي ' + N.income(S) + ' مليار دولار') + '</div>' +
       '</div></div>';
   }
 
@@ -136,7 +136,7 @@
     var c = C();
     var bits = [
       ['سكان', fmtN(c.pop)],
-      ['الناتج', fmtN(c.gdp) + ' $'],
+      ['الناتج', fmtN(c.gdp) + ' دولار'],
       ['تضخم', (c.infl || 0) + '%'],
       ['بطالة', (c.unemp || 0) + '%']
     ];
@@ -182,10 +182,7 @@
         ? '<path d="M9 14V4M4.6 8.4L9 4l4.4 4.4"/>'
         : '<path d="M9 4v10M4.6 9.6L9 14l4.4-4.4"/>';
       var svg = '<svg viewBox="0 0 18 18">' + arrow + '</svg>';
-      var amt = x.k === 'm' ? (Math.abs(Math.round(x.v || 0)) + ' مليار') : (Math.abs(Math.round(x.v || 0)) + '');
-      var sign = x.dir === 'up' ? '+' : '−';
-      return '<span class="hint ' + cls + '">' + svg + (x.strong ? svg : '') + x.name +
-        (x.v || x.v === 0 ? ' <b class="amt">' + sign + amt + '</b>' : '') + '</span>';
+      return '<span class="hint ' + cls + '">' + svg + (x.strong ? svg : '') + x.name + '</span>';
     }).join('') + '</span>';
   }
 
@@ -193,7 +190,7 @@
     if (!list || !list.length) return '';
     return '<div class="deltas">' + list.map(function (d) {
       var up = d.v > 0;
-      var val = d.k === 'm' ? (Math.abs(d.v) + '<small>مليار $</small>') : (Math.abs(d.v) + '<small>%</small>');
+      var val = d.k === 'm' ? (Math.abs(d.v) + '<small>مليار دولار</small>') : (Math.abs(d.v) + '<small>%</small>');
       return '<div class="d"><span class="n" style="color:' + (d.k === 'm' ? 'var(--gold)' : statColor(d.k)) + '">' +
         ic(d.k === 'm' ? 'treasury' : d.k) + d.name + '</span>' +
         '<span class="v ' + (up ? 'up' : 'dn') + '" dir="ltr">' + (up ? '+' : '−') + val + '</span></div>';
@@ -240,7 +237,7 @@
     var art = ART[c.code];
     var flag = art
       ? '<img class="flag" src="art/flags/' + art + '.svg" alt="" loading="lazy">'
-      : (HAS_FLAG[c.code] ? '<img class="flag" src="flags/' + c.code.toLowerCase() + '.png" alt="" loading="lazy">' : '<span class="flagnone">' + c.ar.slice(0, 1) + '</span>');
+      : (HAS_FLAG[c.code] ? '<img class="flag" src="flags/' + c.code.toLowerCase() + '.png" alt="" loading="lazy">' : '<span class="flagnone">' + String(c.ar).replace(/^ال/, '').slice(0, 1) + '</span>');
     var map = art
       ? '<img class="cmapimg" src="art/maps/' + art + '.svg" alt="" loading="lazy">'
       : ((window.MAPS[c.code]) ? '<svg class="cmap" viewBox="0 0 100 ' + window.MAPS[c.code].h + '" preserveAspectRatio="xMidYMid meet"><path d="' + window.MAPS[c.code].d + '"/></svg>' : '');
@@ -300,7 +297,7 @@
       '<div class="searchwrap"><input id="q" class="search" type="search" placeholder="دوّر على بلد — ' + list.length + ' بلد" autocomplete="off" value="' + selQuery.replace(/"/g, '&quot;') + '">' +
         '</div>' +
       '<div id="clist">' + countryList() + '</div>' +
-      '<p class="fine">الأرقام من البنك الدولي وصندوق النقد ومنظمات تانية (آخر سنة متاحة). اللعبة تقديرية، والقرارات مش منسوبة لأي شخص حقيقي. اللعبة تقديرية، والقرارات مش منسوبة لأي شخص حقيقي.<br><span class="ver">' + (N.VERSION || '') + ' · ' + list.length + ' بلد · ' + (window.DECISIONS || []).length + ' قرار</span></p>' +
+      '<p class="fine">الأرقام من البنك الدولي وصندوق النقد ومنظمات تانية (آخر سنة متاحة). اللعبة تقديرية، والقرارات مش منسوبة لأي شخص حقيقي.<br><span class="ver">' + (N.VERSION || '') + ' · ' + list.length + ' بلد · ' + (window.DECISIONS || []).length + ' قرار</span></p>' +
       '</div>';
   }
 
@@ -310,7 +307,7 @@
   function optionBtn(o, i, act, hideIdx, locked) {
     var need = N.needOf(o);
     var tail;
-    if (locked) tail = '<span class="needline">' + ic('treasury') + 'محتاج ' + need + ' مليار $ في الخزينة</span>';
+    if (locked) tail = '<span class="needline">' + ic('treasury') + 'محتاج ' + need + ' مليار دولار في الخزينة</span>';
     else if (i === hideIdx) tail = '<span class="h"><span class="hint unk">الأثر مش واضح</span></span>';
     else tail = hintHtml(o);
     return '<button class="opt' + (locked ? ' locked' : '') + '" data-act="' + act + '" data-i="' + i + '"' + (locked ? ' disabled' : '') + '>' +
@@ -456,7 +453,7 @@
       ['أيام في الحكم', S.day], ['فترات كاملة', Math.max(0, S.term - (win ? 0 : 1))],
       ['الشعب', r(S.p) + '%'], ['الاقتصاد', r(S.e) + '%'],
       ['الجيش', r(S.a) + '%'], ['الأمن', r(S.s) + '%'],
-      ['السمعة', r(S.r) + '%'], ['الخزينة', r(S.m) + ' مليار $']
+      ['السمعة', r(S.r) + '%'], ['الخزينة', r(S.m) + ' مليار دولار']
     ].map(function (c) { return '<div class="cell"><i>' + c[0] + '</i><b>' + c[1] + '</b></div>'; }).join('');
     return '<div class="screen end">' +
       '<div class="badge ' + (win ? 'win' : 'lose') + '">' + end.badge + '</div>' +
@@ -481,7 +478,7 @@
         var numEl = app.querySelector('[data-num="' + key + '"]');
         var barEl = app.querySelector('.bar>span[data-k="' + key + '"]');
         if (numEl) {
-          if (key === 'm') numEl.innerHTML = Math.round(val) + '<small>مليار $</small>';
+          if (key === 'm') numEl.innerHTML = Math.round(val) + '<small>مليار دولار</small>';
           else numEl.innerHTML = Math.round(val) + '<small>%</small>';
         }
         if (barEl && key !== 'm') barEl.style.width = Math.max(0, Math.min(100, val)) + '%';
@@ -608,7 +605,7 @@
     if (!S || !S.series) { toast('لسه مفيش بيانات كفاية'); return; }
     var body = spark('p', '#58A57E', 'الشعب', '%') +
       spark('e', '#6E93C9', 'الاقتصاد', '%') +
-      spark('m', '#C6A15B', 'الخزينة', ' مليار $');
+      spark('m', '#C6A15B', 'الخزينة', ' مليار دولار');
     openSheet('<h3>الأداء خلال الفترة</h3>' + body +
       '<p style="margin-top:10px;font-size:10.5px;color:var(--faint)">الخط بيبدأ من يوم 1 لحد النهاردة. الأرقام بتتحسب بعد كل يوم.</p>' +
       '<button class="btn btn-quiet" data-act="closeSheet">اقفل</button>');
@@ -627,7 +624,7 @@
       '<div class="tut">' +
         '<div class="tstep"><span class="tn">1</span><div><b>كل يوم قرار واحد</b><span>كارت واحد و3 اختيارات. اقرا، اختار، وخلاص. مفيش مؤقت.</span></div></div>' +
         '<div class="tstep"><span class="tn">2</span><div><b>5 مؤشرات + خزينة</b><span>الشعب، الاقتصاد، الجيش، الأمن، السمعة، والخزينة. الخزينة = الفلوس اللي بتصرف منها، ولو خلصت الاختيارات الغالية بتتقفل.</span></div></div>' +
-        '<div class="tstep"><span class="tn">3</span><div><b>مش كل أثر واضح</b><span>بعض الاختيارات بيبان أثرها، وواحد دايمًا مخفي. وبعض القرارات أثرها بيظهر بعد أيام.</span></div></div>' +
+        '<div class="tstep"><span class="tn">3</span><div><b>مش كل أثر واضح</b><span>قبل ما تختار هتشوف اتجاه الأثر بس (فوق/تحت)، والأرقام بتظهر بعد القرار. وبعض القرارات أثرها بيظهر بعد أيام.</span></div></div>' +
         '<div class="tstep"><span class="tn">4</span><div><b>كل 15 يوم انتخابات</b><span>محتاج نصيبك من الأصوات يوصل للحد المطلوب. 3 فترات كاملة = حكم تاريخي، وأي مؤشر يوصل صفر = نهاية الحكم.</span></div></div>' +
       '</div>' +
       '<button class="btn btn-primary" data-act="closeTut" style="margin-top:14px">فهمت، ابدأ</button>' +
@@ -639,7 +636,7 @@
     var rows = [
       ['clock', 'كل يوم قرار واحد. مفيش يوم بيعدي من غير ما تختار.'],
       ['people', 'المؤشرات: الشعب، الاقتصاد، الجيش، الأمن، السمعة. كل واحد من 0 لـ100.'],
-      ['treasury', 'الخزينة بالدولار: بتبدأ ' + N.budgetOf(c) + ' مليار $ (تقدير 35% من ناتج ' + c.ar + ')، والدخل اليومي حوالي ' + N.income(S || { m0: N.budgetOf(c), e: 55 }) + ' مليار. الاختيار الغالي بيتقفل لو الخزينة مش كفاية.'],
+      ['treasury', 'الخزينة بالدولار: بتبدأ ' + N.budgetOf(c) + ' مليار دولار (تقدير 35% من ناتج ' + c.ar + ')، والدخل اليومي حوالي ' + N.income(S || { m0: N.budgetOf(c), e: 55 }) + ' مليار. الاختيار الغالي بيتقفل لو الخزينة مش كفاية.'],
       ['trend', 'مش كل أثر ظاهر. بعض الاختيارات أثرها بيظهر بعد أيام، وبعضها بيفتح مشروع 4 أيام بشريط تقدم.'],
       ['alert', 'بعد كل قرار ممكن يجي حدث طارئ بقراره.'],
       ['ballot', 'كل 15 يوم انتخابات. الحد المطلوب: ' + N.NEEDS.join(' / ') + ' للتلات فترات.'],
@@ -672,7 +669,7 @@
         '<div class="cf"><i>الناتج</i><b><bdi dir="ltr">' + fmtN(c.gdp) + ' $</bdi></b></div>' +
         '<div class="cf"><i>تضخم</i><b><bdi dir="ltr">' + (c.infl || 0) + '%</bdi></b></div>' +
         '<div class="cf"><i>بطالة</i><b><bdi dir="ltr">' + (c.unemp || 0) + '%</bdi></b></div>' +
-        '<div class="cf"><i>الخزينة</i><b><bdi dir="ltr">' + s0.m + ' مليار $</bdi></b></div>' +
+        '<div class="cf"><i>الخزينة</i><b><bdi dir="ltr">' + s0.m + ' مليار دولار</bdi></b></div>' +
         '<div class="cf"><i>العملة</i><b>' + (c.cur || 'دولار') + '</b></div>' +
       '</div>' +
       (c.issues && c.issues.length ? '<p style="margin-top:10px">أهم الملفات: ' + c.issues.slice(0, 3).join(' · ') + '</p>' : '') +

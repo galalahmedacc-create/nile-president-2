@@ -7,7 +7,15 @@
   var KEYS = ['p', 'e', 'a', 's', 'r'];
   var NAMES = { p: 'الشعب', e: 'الاقتصاد', a: 'الجيش', s: 'الأمن', r: 'السمعة', m: 'الخزينة' };
   var REASON_KEY = { people: 'p', economy: 'e', security: 's', army: 'a', reputation: 'r' };
-  var NEEDS = [55, 60, 65];
+  var NEEDS = [48, 56, 60];
+  var BUDGET_MIN = 60, BUDGET_MAX = 180;
+  var GAIN = 0.65, LOSS = 1.35;
+  var SAT = 62, SAT_DECAY = 0.33, FLOOR = 42, FLOOR_GAIN = 0.3;
+  var CRISIS_P = 0.18, EVENT_P = 0.36;
+  var MERCY_GAIN = 12;
+  var INC_BASE = 0.033;
+  var MONEY_SCALE = 1.0, MONEY_EXP = 1.0, REF_BUDGET = 136;
+  function mscOf(st) { return MONEY_SCALE * Math.pow(((st && st.m0) || REF_BUDGET) / REF_BUDGET, MONEY_EXP); }
   var BUDGET_SHARE = 0.35; /* نصيب الخزينة من الناتج السنوي (تقدير اللعبة) */
 
   var ADVISORS = [
@@ -57,7 +65,7 @@
 
   function budgetOf(c) {
     var b = Math.round((c.gdp || 1e11) / 1e9 * BUDGET_SHARE);
-    return Math.max(12, b);
+    return clamp(b, BUDGET_MIN, BUDGET_MAX);
   }
   function startStats(c) {
     var gdpPc = c.gdp / c.pop;
@@ -149,7 +157,7 @@
       markSeen(st, forcedId);
       return forcedId;
     }
-    var crisis = rnd(st) < 0.18;
+    var crisis = rnd(st) < CRISIS_P;
     if (crisis) {
       if (!st.cdeck.length) st.cdeck = shuffled(st, eligible(st, root.CRISES || []).map(function (c) { return c.id; }));
       if (!st.cdeck.length) st.cdeck = shuffled(st, (root.CRISES || []).map(function (c) { return c.id; }));
@@ -174,14 +182,22 @@
     if (!e) return;
     for (var i = 0; i < KEYS.length; i++) {
       var k = KEYS[i];
-      if (typeof e[k] === 'number') st[k] = clamp(st[k] + e[k], 0, 100);
+      if (typeof e[k] === 'number') {
+        var v = e[k] > 0 ? e[k] * GAIN : e[k] * LOSS;
+        st[k] = clamp(st[k] + v, 0, 100);
+      }
     }
-    if (typeof e.m === 'number') st.m = Math.max(-400, st.m + e.m);
+    if (typeof e.m === 'number') st.m = Math.max(-400, st.m + (e.m > 0 ? e.m * GAIN : e.m * LOSS) * mscOf(st));
   }
-  function deltaList(e) {
+  function deltaList(e, st) {
     var out = [];
+    var ms = mscOf(st || {});
     ['p', 'e', 'a', 's', 'r', 'm'].forEach(function (k) {
-      if (e && typeof e[k] === 'number' && e[k] !== 0) out.push({ k: k, v: e[k], name: NAMES[k] });
+      if (e && typeof e[k] === 'number' && e[k] !== 0) {
+        var v = e[k] > 0 ? e[k] * GAIN : e[k] * LOSS;
+        if (k === 'm') v = v * ms;
+        out.push({ k: k, v: Math.round(v), name: NAMES[k] });
+      }
     });
     return out;
   }
@@ -250,7 +266,7 @@
     if (!r) return null;
     if (!st.mercyUsed && !st.mercy && st.day > 2) {
       var key = REASON_KEY[r] || 'm';
-      var gain = 22;
+      var gain = MERCY_GAIN;
       if (key === 'm') { st.m = Math.max(st.m, 10); }
       else { st[key] = clamp(st[key] + gain, 0, 100); }
       st.mercyUsed = true;
@@ -324,7 +340,8 @@
     var card = findCard(st.cur);
     if (!card) return null;
     var opt = card.opts[idx];
-    if (!opt || optionLocked(st, opt)) return null;
+    var mask = lockMask(st, card);
+    if (!opt || mask[idx]) return null;
     applyEffects(st, opt.e);
     if (opt.id) scheduleChains(st, opt.id);
     if (!opt.later && opt.e && typeof opt.e.m === 'number' && opt.e.m <= -12) {
@@ -352,11 +369,11 @@
         }
       }
     }
-    var res = { title: opt.t, text: opt.out, deltas: deltaList(opt.e), why: opt.why || consequence(opt.e), advisor: st.advice, proj: proj };
+    var res = { title: opt.t, text: opt.out, deltas: deltaList(opt.e, st), why: opt.why || consequence(opt.e), advisor: st.advice, proj: proj };
     st.history.push({ day: st.day, term: st.term, title: card.title, choice: opt.t, deltas: res.deltas });
     st.headline = card.title + ' — ' + opt.t;
     checkEnd(st);
-    if (!st.over && !st.mercy && rnd(st) < 0.36) {
+    if (!st.over && !st.mercy && rnd(st) < EVENT_P) {
       if (!st.evdeck.length) st.evdeck = shuffled(st, eligible(st, eventPool(st)).map(function (e) { return e.id; }));
       if (!st.evdeck.length) st.evdeck = shuffled(st, eventPool(st).map(function (e) { return e.id; }));
       var ev = findEvent(st.evdeck.shift());
@@ -365,7 +382,7 @@
           st.pendingEvent = { id: ev.id, h: ev.h, t: ev.t, report: ev.report || '', k: ev.k || 'news', opts: ev.opts, waiting: true };
         } else {
           applyEffects(st, ev.e);
-          st.pendingEvent = { id: ev.id, h: ev.h, t: ev.t, k: ev.k, deltas: deltaList(ev.e) };
+          st.pendingEvent = { id: ev.id, h: ev.h, t: ev.t, k: ev.k, deltas: deltaList(ev.e, st) };
           checkEnd(st);
         }
         st.headline = ev.h;
@@ -383,7 +400,7 @@
     if (!opt) return null;
     applyEffects(st, opt.e);
     if (opt.id) scheduleChains(st, opt.id);
-    var res = { title: opt.t, text: opt.out, deltas: deltaList(opt.e), why: opt.why || consequence(opt.e), advisor: advisorFor(st, opt) };
+    var res = { title: opt.t, text: opt.out, deltas: deltaList(opt.e, st), why: opt.why || consequence(opt.e), advisor: advisorFor(st, opt) };
     st.pendingEvent = { id: ev.id, h: ev.h, t: ev.t, k: ev.k, deltas: res.deltas, resolved: res };
     st.headline = ev.h + ' — ' + opt.t;
     st.history.push({ day: st.day, term: st.term, title: ev.h, choice: opt.t, deltas: res.deltas });
@@ -393,18 +410,16 @@
   }
 
   function income(st) {
-    var base = (st.m0 || 100) * 0.05;
-    return Math.max(1, Math.round(base * (0.55 + st.e / 125)));
+    var base = (st.m0 || 100) * INC_BASE;
+    return Math.max(1, Math.round(base * (0.6 + st.e / 125)));
   }
   function drift(st) {
-    var k = 0.55 + 0.12 * (st.term - 1);
+    var k = 0.52 + 0.13 * (st.term - 1);
     ['p', 'e', 's', 'a', 'r'].forEach(function (kk) {
-      if (st[kk] > 64) st[kk] = clamp(st[kk] - (st[kk] - 64) * 0.09 * k, 0, 100);
-      else if (st[kk] < 42) st[kk] = clamp(st[kk] + 0.25, 0, 100);
+      if (st[kk] > SAT) st[kk] = clamp(st[kk] - (st[kk] - SAT) * SAT_DECAY * k, 0, 100);
+      else if (st[kk] < FLOOR) st[kk] = clamp(st[kk] + FLOOR_GAIN, 0, 100);
     });
-    st.p = clamp(st.p - 0.18, 0, 100);
-    st.e = clamp(st.e - 0.14, 0, 100);
-    if (st.m < 0) { st.e = clamp(st.e - 0.7, 0, 100); st.p = clamp(st.p - 0.4, 0, 100); }
+    if (st.m < 0) { st.e = clamp(st.e - 0.8, 0, 100); st.p = clamp(st.p - 0.5, 0, 100); }
   }
 
   function advance(st) {
@@ -416,7 +431,7 @@
       st.proj.left -= 1;
       if (st.proj.left <= 0) {
         applyEffects(st, st.proj.e);
-        st.projDone = { title: st.proj.title, deltas: deltaList(st.proj.e) };
+        st.projDone = { title: st.proj.title, deltas: deltaList(st.proj.e, st) };
         st.headline = 'خلصت: ' + st.proj.title;
         st.proj = (st.projQueue && st.projQueue.length) ? st.projQueue.shift() : null;
       }
@@ -428,7 +443,7 @@
       due.forEach(function (x) { applyEffects(st, x.e); });
       if (due.length) {
         var last = due[due.length - 1];
-        st.laterDone = { title: last.title, deltas: deltaList(last.e) };
+        st.laterDone = { title: last.title, deltas: deltaList(last.e, st) };
         st.headline = 'قرار قديم بدأ يبان أثره: ' + last.title;
       }
     }
@@ -495,7 +510,7 @@
   }
 
   root.NILE = {
-    VERSION: 'v21.4',
+    VERSION: 'v21.5',
     TERM_DAYS: TERM_DAYS, TERMS: TERMS, KEYS: KEYS, NAMES: NAMES, NEEDS: NEEDS, ADVISORS: ADVISORS,
     newGame: newGame, drawCard: drawCard, choose: choose, chooseEvent: chooseEvent, advance: advance,
     runElection: runElection, continueFromOutcome: continueFromOutcome, continueFromEvent: continueFromEvent,

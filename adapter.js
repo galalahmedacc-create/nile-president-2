@@ -8,7 +8,7 @@
     if (!o) return e;
     for (var k in o) {
       var key = MAP[k] || k;
-      if (['p', 'e', 'a', 's', 'r', 'm'].indexOf(key) !== -1 && typeof o[k] === 'number' && o[k] !== 0) e[key] = o[k];
+      if (['p', 'e', 'a', 's', 'r', 'm'].indexOf(key) !== -1 && typeof o[k] === 'number' && o[k] !== 0) e[key] = key === 'm' ? o[k] * 3 : o[k];
     }
     return e;
   }

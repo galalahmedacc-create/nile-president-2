@@ -426,3 +426,25 @@ button:focus-visible,.opt:focus-visible{outline:2px solid var(--gold);outline-of
 .hint.up .amt{color:#A9DEC2}
 .hint.dn .amt{color:#EFB9AC}
 .hint.cash .amt{color:var(--gold2)}
+
+/* ---------- v21.5: sticky actions + 320px ---------- */
+.actions{min-height:58px;padding-bottom:2px}
+.actions .btn-primary{position:sticky;bottom:calc(6px + var(--safe-b));z-index:6}
+.screen{padding-bottom:calc(14px + var(--safe-b))}
+.result,.card,.opts{overflow:visible}
+@media (max-width:400px){
+  :root{--gut:14px}
+  .hud2 .cell{padding:8px 9px}
+  .hud2 .cn{font-size:9.5px}
+  .hud2 .cv{font-size:11.5px}
+  .realfigs span{padding:4px 7px;font-size:9px}
+  .card{padding:16px 14px 14px}
+  .card h2{font-size:20px}
+  .card .body{font-size:12.5px;line-height:1.9}
+  .opt{padding:12px 14px}
+  .opt .t{font-size:12.5px}
+  .actions .btn{min-height:46px;font-size:13px}
+  .topbar{padding-top:calc(10px + var(--safe-t));padding-bottom:8px}
+  .meta-pill{font-size:9.5px;padding:5px 8px;gap:5px}
+  .brand-txt i{display:none}
+}
