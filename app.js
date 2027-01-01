@@ -169,7 +169,7 @@
     if (!S.proj) return '';
     var pct = Math.round((1 - S.proj.left / S.proj.days) * 100);
     return '<div class="proj"><div class="ptop">' + ic('project') + '<span>' + S.proj.title + '</span>' +
-      '<b>' + Math.max(0, S.proj.left - 1) + ' يوم للباقي</b></div>' +
+      '<b>' + (S.proj.left <= 1 ? 'بيكمل النهاردة' : (S.proj.left - 1) + ' يوم للباقي') + '</b></div>' +
       '<div class="pbar"><span style="width:' + Math.max(4, Math.min(100, pct)) + '%"></span></div></div>';
   }
 
