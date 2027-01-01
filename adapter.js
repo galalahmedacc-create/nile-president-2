@@ -26,17 +26,27 @@
     for (var k2 in sum) { var v = Math.abs(sum[k2]); if (v > hi) { hi = v; best = k2; } }
     return best;
   }
+  function ensureFree(c) {
+    var opts = c.opts || [];
+    if (!opts.length) return c;
+    var hasFree = opts.some(function (o) { return !(o.e && o.e.m <= -1); });
+    if (!hasFree) {
+      opts.push({ t: 'أجّل القرار واشتغل بالمتاح', e: { p: -2, e: -1 }, out: 'الملف اتأجل. مفيش فلوس اتصرفت، والضغط زاد شوية.' });
+    }
+    return c;
+  }
   function card(d) {
     var c0 = { id: d.id, who: d.who, tag: d.tag, opts: (d.choices || d.opts || []).map(opt) };
     var k = lead(c0);
     var generic = !d.who || /مجلس الوزراء|مجلس الوزراء|الحكومة/.test(d.who);
-    return {
+    var built = {
       id: d.id, who: generic ? (SPEAK[k] || 'المتحدث الحكومي') : String(d.who).replace(/[\s—–-]+$/, ''),
       tag: (!d.tag || d.tag === 'قرار') ? (TAGW[k] || 'قرار') : d.tag,
       title: d.title || '', body: d.situation || d.body || '',
       c: d.country || 'EG', crisis: !!d.crisis,
       opts: (d.choices || d.opts || []).map(opt)
     };
+    return ensureFree(built);
   }
 
   window.applyContentPack = function (pack) {

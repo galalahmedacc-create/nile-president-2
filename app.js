@@ -352,9 +352,10 @@
     }
     var hideIdx = hideIdxFor(card);
     var locks = N.lockMask ? N.lockMask(S, card) : card.opts.map(function (o) { return N.optionLocked(S, o); });
-    var allLocked = false;
+    var allLocked = locks.length > 0 && locks.every(function (x) { return x; });
+    if (allLocked) locks = locks.map(function () { return true; });
     var opts = card.opts.map(function (o, i) { return optionBtn(o, i, 'pick', hideIdx, locks[i]); }).join('');
-    if (allLocked) opts += '<button class="opt bailout" data-act="bail" data-i="0"><span class="kbd">0</span>' +
+    if (allLocked) opts = '<button class="opt bailout" data-act="bail" data-i="0"><span class="kbd">0</span>' +
       '<span class="t"><span>اسحب القرار وكمّل اليوم</span>' + ic('chevron') + '</span>' +
       '<span class="h"><span class="hint dn">الشعب −2%</span></span></button>';
     return '<div class="screen game">' + topbar(true) +
@@ -714,11 +715,7 @@
   function bail() {
     if (!S || S.phase !== 'decision') return;
     snapshot();
-    S.p = Math.max(0, S.p - 2);
-    S.history.push({ day: S.day, term: S.term, title: 'قرار مسحوب', choice: 'اليوم عدّى من غير قرار', deltas: [{ k: 'p', v: -2, name: 'الشعب' }] });
-    S.headline = 'سحبت القرار — الشارع حس إنك بتأجل.';
-    S.lastResult = { title: 'اليوم عدّى', text: 'القرار اتأجل، والملف فضل مفتوح. الشارع خد باله.', deltas: [{ k: 'p', v: -2, name: 'الشعب' }], why: 'الملفات المؤجلة بترجع تاني.' };
-    if (N.checkEnd(S)) { S.phase = S.mercy ? 'mercy' : 'over'; } else { S.phase = 'outcome'; }
+    if (N.bail) N.bail(S); else { S.p = Math.max(0, S.p - 2); S.phase = 'outcome'; }
     render();
   }
   function pickEvent(i) {

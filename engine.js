@@ -7,7 +7,7 @@
   var KEYS = ['p', 'e', 'a', 's', 'r'];
   var NAMES = { p: 'الشعب', e: 'الاقتصاد', a: 'الجيش', s: 'الأمن', r: 'السمعة', m: 'الخزينة' };
   var REASON_KEY = { people: 'p', economy: 'e', security: 's', army: 'a', reputation: 'r' };
-  var NEEDS = [55, 55, 54];
+  var NEEDS = [56, 56, 55];
   var BUDGET_MIN = 60, BUDGET_MAX = 180;
   var GAIN = 0.50, LOSS = 1.60;
   var SAT = 62, SAT_DECAY = 0.33, FLOOR = 42, FLOOR_GAIN = 0.3;
@@ -92,13 +92,22 @@
     }
     return base.concat(extra);
   }
+  function ensurePlayable(card) {
+    if (!card || !card.opts || !card.opts.length || card._nf) return card;
+    var allCost = card.opts.every(function (o) { return o.e && typeof o.e.m === 'number' && o.e.m < 0; });
+    if (allCost) {
+      card.opts.push({ t: 'أجّل القرار واشتغل بالمتاح', e: { p: -2, e: -1 }, out: 'الملف اتأجل. مفيش فلوس اتصرفت، والضغط زاد شوية.' });
+    }
+    card._nf = 1;
+    return card;
+  }
   function findCard(id) {
     var hit = byId(root.DECISIONS || [], id) || byId(root.CRISES || [], id);
-    if (hit) return hit;
+    if (hit) return ensurePlayable(hit);
     var cc = root.COUNTRY_CARDS || {};
-    for (var k in cc) { hit = byId(cc[k], id); if (hit) return hit; }
+    for (var k in cc) { hit = byId(cc[k], id); if (hit) return ensurePlayable(hit); }
     var gc = root.__genCache || {};
-    for (var k2 in gc) { hit = byId(gc[k2], id); if (hit) return hit; }
+    for (var k2 in gc) { hit = byId(gc[k2], id); if (hit) return ensurePlayable(hit); }
     return null;
   }
   function findEvent(id) { return byId(root.EVENTS || [], id); }
@@ -165,8 +174,13 @@
     }
     if (!st.deck.length) st.deck = shuffled(st, eligible(st, pool(st)).map(function (c) { return c.id; }));
     if (!st.deck.length) {
-      st.termSeen = [];
-      st.deck = shuffled(st, pool(st).map(function (c) { return c.id; }));
+      var fresh = pool(st).filter(function (c) { return (st.termSeen || []).indexOf(c.id) === -1; });
+      if (fresh.length) {
+        st.deck = shuffled(st, fresh.map(function (c) { return c.id; }));
+      } else {
+        st.termSeen = [];
+        st.deck = shuffled(st, pool(st).map(function (c) { return c.id; }));
+      }
     }
     for (var guard = 0; guard < 10; guard++) {
       if (!st.deck.length) st.deck = shuffled(st, pool(st).map(function (c) { return c.id; }));
@@ -261,18 +275,13 @@
   }
   function optionLocked(st, opt) {
     var cost = effCost(st, opt);
-    if (cost > -8 * mscOf(st)) return false;
+    if (cost >= 0) return false;
     return st.m + cost < 0;
   }
   /* كل كارت لازم يفضل فيه اختيار واحد على الأقل قابل للعب */
   function lockMask(st, card) {
     var opts = (card && card.opts) || [];
     var mask = opts.map(function (o) { return optionLocked(st, o); });
-    if (opts.length && mask.every(Boolean)) {
-      var best = 0, bestCost = -1e9;
-      opts.forEach(function (o, i) { var c = (o.e && o.e.m) || 0; if (c > bestCost) { bestCost = c; best = i; } });
-      mask[best] = false;
-    }
     return mask;
   }
 
@@ -357,11 +366,23 @@
     return null;
   }
 
+  function bail(st) {
+    st.p = clamp(st.p - 2, 0, 100);
+    var res = { title: 'اليوم عدّى', text: 'مفيش اختيار تقدر تدفعه من الخزينة، فالقرار اتأجل. الشارع خد باله.', deltas: [{ k: 'p', v: -2, name: NAMES.p }], why: 'الملفات المؤجلة بترجع تاني.', bail: true };
+    st.history.push({ day: st.day, term: st.term, title: 'قرار مسحوب', choice: 'اليوم عدّى من غير قرار', deltas: res.deltas });
+    st.headline = 'سحبت القرار — الشارع حس إنك بتأجل.';
+    st.lastResult = res;
+    checkEnd(st);
+    st.phase = st.mercy ? 'mercy' : 'outcome';
+    return res;
+  }
+
   function choose(st, idx) {
     var card = findCard(st.cur);
     if (!card) return null;
-    var opt = card.opts[idx];
     var mask = lockMask(st, card);
+    if (mask.every(Boolean)) return bail(st);
+    var opt = card.opts[idx];
     if (!opt || mask[idx]) return null;
     applyEffects(st, opt.e);
     if (opt.id) scheduleChains(st, opt.id);
@@ -531,13 +552,13 @@
   }
 
   root.NILE = {
-    VERSION: 'v21.7.1',
+    VERSION: 'v21.7.2',
     TERM_DAYS: TERM_DAYS, TERMS: TERMS, KEYS: KEYS, NAMES: NAMES, NEEDS: NEEDS, ADVISORS: ADVISORS,
     newGame: newGame, drawCard: drawCard, choose: choose, chooseEvent: chooseEvent, advance: advance,
     runElection: runElection, continueFromOutcome: continueFromOutcome, continueFromEvent: continueFromEvent,
     continueFromMercy: continueFromMercy, continueFromElection: continueFromElection,
     checkEnd: checkEnd, hintOf: hintOf, needOf: needOf,
-    optionLocked: optionLocked, lockMask: lockMask, needOf: needOf, effCost: effCost, findCard: findCard, findEvent: findEvent, deltaList: deltaList,
+    optionLocked: optionLocked, lockMask: lockMask, bail: bail, needOf: needOf, effCost: effCost, findCard: findCard, findEvent: findEvent, deltaList: deltaList,
     income: income, drift: drift, country: country, pool: pool, startStats: startStats, budgetOf: budgetOf,
     consequence: consequence, statusWord: statusWord, eligible: eligible
   };
