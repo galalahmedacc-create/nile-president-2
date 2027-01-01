@@ -168,14 +168,31 @@
       st.termSeen = [];
       st.deck = shuffled(st, pool(st).map(function (c) { return c.id; }));
     }
-    for (var guard = 0; guard < 8; guard++) {
+    for (var guard = 0; guard < 10; guard++) {
       if (!st.deck.length) st.deck = shuffled(st, pool(st).map(function (c) { return c.id; }));
       var did = st.deck.shift();
-      if (did && findCard(did)) { markSeen(st, did); return did; }
+      if (!did) continue;
+      var cand = findCard(did);
+      if (!cand) continue;
+      var mask = lockMask(st, cand);
+      if (mask.every(Boolean)) continue;
+      markSeen(st, did);
+      return did;
     }
     var any = pool(st)[0];
-    if (any) { markSeen(st, any.id); return any.id; }
-    return null;
+    if (any && !lockMask(st, any).every(Boolean)) { markSeen(st, any.id); return any.id; }
+    if (!root.__emptyCard) {
+      root.__emptyCard = { id: 'empty_treasury', who: 'وزير المالية', tag: 'موازنة', title: 'الخزينة فاضية',
+        body: 'مفيش سيولة كافية لأي قرار من الملفات المفتوحة. لازم تختار توفير أو تمويل قبل أي حاجة جديدة.',
+        opts: [
+          { t: 'تقشف: أوقف الصرف غير الضروري', e: { p: -3, e: 2, m: 14 }, out: 'الصرف اتوقف. الشارع حس بالضيق، والخزينة اتنفست.' },
+          { t: 'اقترض قصير الأجل', e: { e: -2, m: 22 }, out: 'القرض دخل بسرعة. الفايدة هتظهر في الموازنة الجاية.' },
+          { t: 'أجّل كل الملفات لأسبوع', e: { p: -2, s: -1, m: 4 }, out: 'الملفات اتأجلت. مفيش فلوس اتصرفت، والضغط زاد.' }
+        ] };
+      (root.DECISIONS = root.DECISIONS || []).push(root.__emptyCard);
+    }
+    markSeen(st, 'empty_treasury');
+    return 'empty_treasury';
   }
 
   function applyEffects(st, e) {
@@ -248,8 +265,8 @@
     var opts = (card && card.opts) || [];
     var mask = opts.map(function (o) { return optionLocked(st, o); });
     if (opts.length && mask.every(Boolean)) {
-      var best = 0, bestCost = 1e9;
-      opts.forEach(function (o, i) { var c = (o.e && o.e.m) || 0; if (c < bestCost) { bestCost = c; best = i; } });
+      var best = 0, bestCost = -1e9;
+      opts.forEach(function (o, i) { var c = (o.e && o.e.m) || 0; if (c > bestCost) { bestCost = c; best = i; } });
       mask[best] = false;
     }
     return mask;
@@ -510,7 +527,7 @@
   }
 
   root.NILE = {
-    VERSION: 'v21.6',
+    VERSION: 'v21.6.1',
     TERM_DAYS: TERM_DAYS, TERMS: TERMS, KEYS: KEYS, NAMES: NAMES, NEEDS: NEEDS, ADVISORS: ADVISORS,
     newGame: newGame, drawCard: drawCard, choose: choose, chooseEvent: chooseEvent, advance: advance,
     runElection: runElection, continueFromOutcome: continueFromOutcome, continueFromEvent: continueFromEvent,
