@@ -104,12 +104,28 @@
     card._nf = 1;
     return card;
   }
+
+  /* خلط ترتيب الاختيارات: الترتيب الثابت كان بيخلي الخانة الأولى صح ٧٣٪ من الوقت.
+     نسخة من الكارت (الحزمة ماتتلوثش) + بذرة من seed الجيم وid الكارت — نفس البذرة = نفس الترتيب. */
+  function h32(str) { var h = 0; for (var i = 0; i < str.length; i++) h = (Math.imul(h, 31) + str.charCodeAt(i)) | 0; return h >>> 0; }
+  function shuffleOpts(card, seed) {
+    if (!card || !card.opts || card.opts.length < 2) return card;
+    var c = {}; for (var kk in card) c[kk] = card[kk];
+    c.opts = card.opts.slice();
+    var s = ((h32(String(c.id)) ^ (seed | 0)) >>> 0);
+    for (var i = c.opts.length - 1; i > 0; i--) {
+      s = (Math.imul(s ^ (s >>> 15), 2246822519) + 0x9E3779B9) >>> 0;
+      var j = (s / 4294967296 * (i + 1)) | 0;
+      var t = c.opts[i]; c.opts[i] = c.opts[j]; c.opts[j] = t;
+    }
+    return c;
+  }
   function findCard(id, st) {
     if (id === '__bankrupt') return (st && st.bankObj) || root.__bankCard || null;
     /* ديك البلد الأول: نفس الـid في data.js كان بيظلّل كارت الحزمة (١٨٠/١٨٠ في مصر) */
     if (st && st.country && root.COUNTRY_CARDS && root.COUNTRY_CARDS[st.country]) {
       var own = byId(root.COUNTRY_CARDS[st.country], id);
-      if (own) return ensurePlayable(own);
+      if (own) return ensurePlayable(shuffleOpts(own, (st.seed | 0) + (st.day | 0) * 7919));
     }
     var hit = byId(root.DECISIONS || [], id) || byId(root.CRISES || [], id);
     if (hit) return ensurePlayable(hit);
@@ -629,7 +645,7 @@
   }
 
   root.NILE = {
-    VERSION: 'v21.26',
+    VERSION: 'v21.27',
     TERM_DAYS: TERM_DAYS, TERMS: TERMS, KEYS: KEYS, NAMES: NAMES, NEEDS: NEEDS, ADVISORS: ADVISORS,
     newGame: newGame, drawCard: drawCard, choose: choose, chooseEvent: chooseEvent, advance: advance,
     runElection: runElection, continueFromOutcome: continueFromOutcome, continueFromEvent: continueFromEvent,
