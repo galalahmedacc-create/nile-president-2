@@ -1,6 +1,6 @@
 {
   "name": "حكم البلدان — لعبة قرارات",
-  "short_name": "الجمهورية",
+  "short_name": "حكم البلدان",
   "lang": "ar-EG",
   "dir": "rtl",
   "start_url": "./index.html",
@@ -11,8 +11,23 @@
   "theme_color": "#07090c",
   "description": "لعبة رئاسة: كل يوم قرار، وكل قرار بيحرّك الشعب والاقتصاد والجيش والأمن.",
   "icons": [
-    {"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
-    {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
-    {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
