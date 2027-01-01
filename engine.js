@@ -487,10 +487,10 @@
     var out = [];
     ['p', 'e', 'a', 's', 'r'].forEach(function (k) {
       var v = opt.e && opt.e[k];
-      if (typeof v === 'number' && v !== 0) out.push({ k: k, dir: v > 0 ? 'up' : 'dn', strong: Math.abs(v) >= 6, name: NAMES[k] });
+      if (typeof v === 'number' && v !== 0) out.push({ k: k, v: v, dir: v > 0 ? 'up' : 'dn', strong: Math.abs(v) >= 6, name: NAMES[k] });
     });
     out.sort(function (x, y) { return (y.strong ? 1 : 0) - (x.strong ? 1 : 0); });
-    if (opt.e && typeof opt.e.m === 'number' && opt.e.m !== 0) out.push({ k: 'm', dir: opt.e.m > 0 ? 'up' : 'dn', strong: Math.abs(opt.e.m) >= 20, name: NAMES.m, cash: true });
+    if (opt.e && typeof opt.e.m === 'number' && opt.e.m !== 0) out.push({ k: 'm', v: opt.e.m, dir: opt.e.m > 0 ? 'up' : 'dn', strong: Math.abs(opt.e.m) >= 20, name: NAMES.m, cash: true });
     return out;
   }
 
