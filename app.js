@@ -463,7 +463,11 @@
   }
 
   function render() {
-    if (!S) { app.innerHTML = select(); prevStats = null; loadWorld(); return; }
+    if (!S) {
+      app.innerHTML = select(); prevStats = null; loadWorld();
+      var sv = loadSave(); if (sv) setTimeout(function () { flyTo(sv.country); }, 120);
+      return;
+    }
     switch (S.phase) {
       case 'decision': app.innerHTML = decision(); break;
       case 'outcome': app.innerHTML = outcome(); break;
@@ -497,11 +501,39 @@
     }).catch(function () { box.style.display = 'none'; });
   }
 
+  var WORLD0 = [-1001, -508, 2002, 1016], worldAnim = null;
+  function worldSvg() { var b = document.getElementById('worldmap'); return b ? b.querySelector('svg') : null; }
+  function flyTo(code) {
+    var svg = worldSvg(); if (!svg) return;
+    var art = ART[code];
+    var g = art ? svg.querySelector('#map-' + art) : null;
+    Array.prototype.forEach.call(svg.querySelectorAll('#playable g'), function (x) { x.classList.remove('on'); });
+    if (!g) { animateBox(svg, WORLD0); return; }
+    g.classList.add('on');
+    var bb;
+    try { bb = g.getBBox(); } catch (e) { return; }
+    var pad = Math.max(bb.width, bb.height) * 1.9 + 60;
+    animateBox(svg, [bb.x + bb.width / 2 - pad, bb.y + bb.height / 2 - pad * 0.62, pad * 2, pad * 1.24]);
+  }
+  function animateBox(svg, to) {
+    var from = (svg.getAttribute('viewBox') || WORLD0.join(' ')).split(/[\s,]+/).map(Number);
+    if (from.length !== 4) from = WORLD0.slice();
+    var t0 = performance.now(), dur = 520;
+    if (worldAnim) cancelAnimationFrame(worldAnim);
+    function step(now) {
+      var k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      var v = from.map(function (f, i) { return f + (to[i] - f) * e; });
+      svg.setAttribute('viewBox', v.join(' '));
+      if (k < 1) worldAnim = requestAnimationFrame(step);
+    }
+    worldAnim = requestAnimationFrame(step);
+  }
+
   function snapshot() { prevStats = { p: S.p, e: S.e, a: S.a, s: S.s, r: S.r, m: S.m }; }
 
   /* ---------- sheets ---------- */
   function openSheet(html) { sheetBody.innerHTML = html; sheet.classList.remove('hidden'); }
-  function closeSheet() { sheet.classList.add('hidden'); }
+  function closeSheet() { sheet.classList.add('hidden'); var svg = worldSvg(); if (svg) { Array.prototype.forEach.call(svg.querySelectorAll('#playable g'), function (x) { x.classList.remove('on'); }); animateBox(svg, WORLD0); } }
 
   function historySheet() {
     var items = (S && S.history) ? S.history.slice().reverse() : [];
@@ -593,6 +625,7 @@
 
   function confirmSheet(code) {
     var c = N.country(code);
+    flyTo(code);
     var s0 = N.startStats(c);
     openSheet('<h3>تحكم ' + c.ar + '؟</h3>' +
       '<div class="cfacts">' +
