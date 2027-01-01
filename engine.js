@@ -85,6 +85,7 @@
   function pool(st) {
     var base = (root.DECISIONS || []).filter(function (c) { return !c.c || c.c === st.country; });
     var extra = (root.COUNTRY_CARDS && root.COUNTRY_CARDS[st.country]) || [];
+    if (extra.length) base = base.filter(function (c) { return !c.c; });
     if (!base.length && root.genCards) {
       var gen = root.genCards(country(st.country)) || [];
       var have = {};
@@ -105,6 +106,7 @@
     return card;
   }
   function findCard(id) {
+    if (id === '__bankrupt') return root.__bankCard || null;
     var hit = byId(root.DECISIONS || [], id) || byId(root.CRISES || [], id);
     if (hit) return ensurePlayable(hit);
     var cc = root.COUNTRY_CARDS || {};
@@ -152,11 +154,27 @@
       flags: [], seen: [], termSeen: [], forced: [],
       proj: null, projDone: null, laterDone: null, advice: null, adv: {},
       election: null, history: [], bias: countryBias(c.code), needAdj: countryNeedAdj(c.code), dmg: countryDmg(c.code),
+      free: 0, negDays: 0, bankruptcies: 0, spendSum: 0, spendN: 0, bankCard: false,
       series: [{ d: 1, p: Math.round(s0.p), e: Math.round(s0.e), m: s0.m }],
       headline: 'بدأت فترتك الأولى في ' + c.ar + '. البلد مستنية أول قرار.'
     };
     st.cur = drawCard(st);
     return st;
+  }
+
+  function bankruptCard(st) {
+    var days = treasuryDays(st);
+    return { id: '__bankrupt', who: 'وزير المالية', tag: 'الخزينة', title: 'الخزينة تحت الصفر',
+      body: 'الخزينة تحت الصفر ' + (st.negDays || 3) + ' شهور ورا بعض. لازم تختار طريق، وكل طريق ليه تمنه بعدين.',
+      opts: [
+        { t: 'تخفيضات في الموازنة', e: { p: -12, m: 20 }, later: { in: 3, e: { s: -6, a: -5 } }, res: 'الشعب حس بيها النهاردة، والأمن والجيش بعدين.' },
+        { t: 'قرض بشروط', e: { m: 28, r: -8, e: 2 }, later: { in: 4, e: { e: -6, r: -4 } }, res: 'الخزينة اتنفست، بس الشروط هترجع في كروت الفترة الجاية.' },
+        { t: 'طبع فلوس', e: { m: 32, e: -8 }, later: { in: 2, e: { e: -7, p: -4 } }, res: 'الفلوس زادت، والتضخم هياخد الاقتصاد لآخر الجولة.' }
+      ] };
+  }
+  function treasuryDays(st) {
+    var avg = (st.spendN || 0) > 0 ? (st.spendSum / st.spendN) : Math.max(1, income(st));
+    return Math.max(0, Math.floor((st.m || 0) / Math.max(1, avg)));
   }
 
   function drawCard(st) {
@@ -296,6 +314,7 @@
   }
   /* كل كارت لازم يفضل فيه اختيار واحد على الأقل قابل للعب */
   function lockMask(st, card) {
+    if (card && card.id === '__bankrupt') return card.opts.map(function () { return false; });
     var opts = (card && card.opts) || [];
     var mask = opts.map(function (o) { return optionLocked(st, o); });
     return mask;
@@ -384,8 +403,8 @@
 
   function bail(st) {
     st.p = clamp(st.p - 2, 0, 100);
-    var res = { title: 'اليوم عدّى', text: 'مفيش اختيار تقدر تدفعه من الخزينة، فالقرار اتأجل. الشارع خد باله.', deltas: [{ k: 'p', v: -2, name: NAMES.p }], why: 'الملفات المؤجلة بترجع تاني.', bail: true };
-    st.history.push({ day: st.day, term: st.term, title: 'قرار مسحوب', choice: 'اليوم عدّى من غير قرار', deltas: res.deltas });
+    var res = { title: 'الشهر عدّى', text: 'مفيش اختيار تقدر تدفعه من الخزينة، فالقرار اتأجل. الشارع خد باله.', deltas: [{ k: 'p', v: -2, name: NAMES.p }], why: 'الملف هيرجع تاني بعد شهور، والضغط هيزيد.', bail: true };
+    st.history.push({ day: st.day, term: st.term, title: 'قرار مسحوب', choice: 'الشهر عدّى من غير قرار', deltas: res.deltas });
     st.headline = 'سحبت القرار — الشارع حس إنك بتأجل.';
     st.lastResult = res;
     checkEnd(st);
@@ -400,6 +419,15 @@
     if (mask.every(Boolean)) return bail(st);
     var opt = card.opts[idx];
     if (!opt || mask[idx]) return null;
+    if (opt.e && typeof opt.e.m === 'number') {
+      if (opt.e.m < 0) { st.spendSum = (st.spendSum || 0) + Math.abs(opt.e.m) * mscOf(st); st.spendN = (st.spendN || 0) + 1; }
+    }
+    if (typeof opt.fw !== 'undefined' ? opt.fw : false) st.free = (st.free || 0) + 1;
+    else if (opt.e && typeof opt.e.m === 'number' && opt.e.m > 0 && typeof opt.fw === 'undefined') {
+      var freeCost = 0;
+      ['p','e','s','a','r'].forEach(function (k) { if (typeof opt.e[k] === 'number' && opt.e[k] < 0) freeCost += -opt.e[k]; });
+      if (!freeCost) st.free = (st.free || 0) + 1;
+    }
     applyEffects(st, opt.e);
     if (opt.id) scheduleChains(st, opt.id);
     if (!opt.later && opt.e && typeof opt.e.m === 'number' && opt.e.m <= -12) {
@@ -509,12 +537,18 @@
     st.series.push({ d: st.day, p: Math.round(st.p), e: Math.round(st.e), m: Math.round(st.m) });
     if (st.m < 0) st.e = clamp(st.e - 1.0, 0, 100);
     if (checkEnd(st)) { st.phase = st.mercy ? 'mercy' : 'over'; return; }
+    st.negDays = (st.m < 0.04 * (st.m0 || 1)) ? (st.negDays || 0) + 1 : 0;
+    if (st.negDays >= 3) {
+      if ((st.bankruptcies || 0) >= 1) { st.over = { reason: 'money', day: st.day, term: st.term }; st.phase = 'over'; return; }
+      root.__bankCard = bankruptCard(st); st.bankCard = true; st.cur = '__bankrupt'; st.day += 1; st.phase = 'decision'; return;
+    }
     if (st.day % TERM_DAYS === 0) { runElection(st); }
     else { st.day += 1; st.cur = drawCard(st); st.phase = 'decision'; }
   }
 
   function runElection(st) {
     var votes = Math.round(0.5 * st.p + 0.16 * st.e + 0.12 * st.s + 0.12 * st.a + 0.1 * st.r) + (st.bias || 0);
+    votes -= Math.min(2, 0.5 * (st.free || 0));
     votes = clamp(votes, 0, 100);
     var need = NEEDS[Math.min(st.term - 1, NEEDS.length - 1)] - (st.needAdj || 0);
     var passed = votes >= need;
@@ -568,14 +602,14 @@
   }
 
   root.NILE = {
-    VERSION: 'v21.11',
+    VERSION: 'v21.12',
     TERM_DAYS: TERM_DAYS, TERMS: TERMS, KEYS: KEYS, NAMES: NAMES, NEEDS: NEEDS, ADVISORS: ADVISORS,
     newGame: newGame, drawCard: drawCard, choose: choose, chooseEvent: chooseEvent, advance: advance,
     runElection: runElection, continueFromOutcome: continueFromOutcome, continueFromEvent: continueFromEvent,
     continueFromMercy: continueFromMercy, continueFromElection: continueFromElection,
     checkEnd: checkEnd, countryBias: countryBias, hintOf: hintOf, needOf: needOf,
     optionLocked: optionLocked, lockMask: lockMask, bail: bail, needOf: needOf, effCost: effCost, findCard: findCard, findEvent: findEvent, deltaList: deltaList,
-    income: income, drift: drift, country: country, pool: pool, startStats: startStats, budgetOf: budgetOf, treasuryInfo: treasuryInfo,
+    income: income, drift: drift, country: country, pool: pool, startStats: startStats, budgetOf: budgetOf, treasuryInfo: treasuryInfo, treasuryDays: treasuryDays,
     consequence: consequence, statusWord: statusWord, eligible: eligible
   };
 })(typeof window !== 'undefined' ? window : globalThis);

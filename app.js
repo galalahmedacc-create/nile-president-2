@@ -146,14 +146,22 @@
       '</div>';
   }
 
+  function treasuryLine() {
+    var d = (N.treasuryDays ? N.treasuryDays(S) : 0);
+    var tail = d > 0 ? 'تكفي ' + d + ' يوم' : 'مش مكفية';
+    var nd = S.negDays || 0;
+    if (S.m < 0) return 'تحت الصفر · ' + Math.min(3, Math.max(1, nd)) + '/3 · ' + tail;
+    return 'دخل يومي ' + N.income(S) + ' مليار $';
+  }
+
   function hud() {
     var mv = prevStats ? Math.round(prevStats.m) : Math.round(S.m);
     return '<div class="hud2">' +
       ['p', 'e', 's', 'a', 'r'].map(statCell).join('') +
-      '<div class="cell treasury' + (S.m < 0 ? ' neg' : '') + '">' +
+      '<div class="cell treasury' + (S.m < 0 ? ' neg danger' : '') + '">' +
         '<div class="ctop"><span class="cn" style="color:var(--gold2)">' + ic('treasury') + 'الخزينة</span>' +
         '<span class="cv" data-num="m">' + mv + ' <small>مليار دولار</small></span></div>' +
-        '<div class="cst">' + (S.m < 0 ? 'في العجز — القرارات الغالية مقفولة' : 'دخل شهري ' + N.income(S) + ' مليار دولار') + '</div>' +
+        '<div class="cst">' + treasuryLine() + '</div>' +
       '</div></div>';
   }
 
@@ -368,7 +376,7 @@
   function optionBtn(o, i, act, hideIdx, locked) {
     var need = N.needOf ? N.needOf(S, o) : 0;
     var tail;
-    if (locked) tail = '<span class="needline">' + ic('treasury') + 'محتاج ' + need + ' — عندك ' + Math.round(S.m) + '</span>';
+    if (locked) tail = '<span class="needline">' + ic('treasury') + 'محتاج ' + need + ' مليار — عندك ' + Math.round(S.m) + '</span>';
     else if (i === hideIdx) tail = '<span class="h"><span class="hint unk">الأثر مش واضح</span></span>';
     else tail = hintHtml(o);
     return '<button class="opt' + (locked ? ' locked' : '') + '" data-act="' + act + '" data-i="' + i + '"' + (locked ? ' disabled' : '') + '>' +
@@ -767,7 +775,7 @@
   function tutorial() {
     openSheet('<h3>قبل ما تبدأ — 4 حاجات بس</h3>' +
       '<div class="tut">' +
-        '<div class="tstep"><span class="tn">1</span><div><b>كل شهر قرار واحد</b><span>كارت واحد و3 اختيارات. اقرا، اختار، وخلاص. مفيش مؤقت.</span></div></div>' +
+        '<div class="tstep"><span class="tn">1</span><div><b>كل شهر قرار واحد</b><span>كارت واحد و3 اختيارات. اقرا، اختار، وخلاص. مفيش مؤقت — إلا الوضع السريع.</span></div></div>' +
         '<div class="tstep"><span class="tn">2</span><div><b>5 مؤشرات + خزينة</b><span>الشعب، الاقتصاد، الجيش، الأمن، السمعة، والخزينة. الخزينة = الفلوس اللي بتصرف منها، ولو خلصت الاختيارات الغالية بتتقفل.</span></div></div>' +
         '<div class="tstep"><span class="tn">3</span><div><b>مش كل أثر واضح</b><span>قبل ما تختار هتشوف اتجاه الأثر بس (فوق/تحت)، والأرقام بتظهر بعد القرار. وبعض القرارات أثرها بيظهر بعد شهور.</span></div></div>' +
         '<div class="tstep"><span class="tn">4</span><div><b>كل 15 قرار محطة انتخابية</b><span>محتاج نصيبك من الأصوات يوصل للحد المطلوب. 3 فترات كاملة = حكم تاريخي، وأي مؤشر يوصل صفر = نهاية الحكم.</span></div></div>' +
