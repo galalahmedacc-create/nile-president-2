@@ -28,19 +28,35 @@
   function country(code) {
     var list = root.COUNTRIES || [];
     for (var i = 0; i < list.length; i++) if (list[i].code === code) return list[i];
+    var wb = root.WB || [];
+    for (var j = 0; j < wb.length; j++) {
+      if (wb[j].c === code) {
+        var w = wb[j];
+        return {
+          code: w.c, ar: w.ar, en: w.en, mono: w.c,
+          pop: w.pop, gdp: w.gdp, gdppc: w.gdppc, infl: w.infl, unemp: w.unemp,
+          milPct: w.mil, mil: 0, debt: w.debt, milpers: 0,
+          region: (root.WB_REGIONS || [])[w.r] || '', income: (root.WB_INCOME || [])[w.inc] || '',
+          cur: 'دولار', exp: '', issues: [], featured: false
+        };
+      }
+    }
     return list[0];
   }
   function allDecisions() { return (root.DECISIONS || []).map(function (d) { return d.id; }); }
   function pool(st) {
     var base = (root.DECISIONS || []).filter(function (c) { return !c.c || c.c === st.country; });
     var extra = (root.COUNTRY_CARDS && root.COUNTRY_CARDS[st.country]) || [];
-    return base.concat(extra);
+    var made = [];
+    var crafted = (root.COUNTRIES || []).some(function (c) { return c.code === st.country; });
+    if (!crafted && root.genCards) made = root.genCards(country(st.country));
+    return base.concat(extra, made);
   }
   function startStats(c) {
     var gdpPc = c.gdp / c.pop;
     var people = 62 - (c.infl >= 20 ? 8 : c.infl >= 10 ? 4 : 0) - (c.unemp >= 15 ? 7 : c.unemp >= 9 ? 4 : 0);
     var economy = 60 - (c.infl >= 20 ? 9 : c.infl >= 10 ? 5 : c.infl >= 5 ? 2 : 0) - (gdpPc < 3000 ? 6 : gdpPc < 8000 ? 2 : 0);
-    var army = 46 + Math.min(28, c.milpers / 35000);
+    var army = c.milpers ? 46 + Math.min(28, c.milpers / 35000) : 44 + Math.min(30, (c.milPct || 1.5) * 3.6);
     var security = 60 - (c.unemp >= 15 ? 6 : 0) - (c.pop > 200000000 ? 2 : 0);
     return { p: clamp(people, 42, 70), e: clamp(economy, 40, 74), a: clamp(army, 46, 80), s: clamp(security, 46, 66), m: 140 };
   }
