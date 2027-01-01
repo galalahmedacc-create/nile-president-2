@@ -127,7 +127,7 @@
       ['p', 'e', 's', 'a', 'r'].map(statCell).join('') +
       '<div class="cell treasury' + (S.m < 0 ? ' neg' : '') + '">' +
         '<div class="ctop"><span class="cn" style="color:var(--gold2)">' + ic('treasury') + 'الخزينة</span>' +
-        '<span class="cv" data-num="m">' + mv + '<small>مليار دولار</small></span></div>' +
+        '<span class="cv" data-num="m">' + mv + ' <small>مليار دولار</small></span></div>' +
         '<div class="cst">' + (S.m < 0 ? 'في العجز — القرارات الغالية مقفولة' : 'دخل يومي ' + N.income(S) + ' مليار دولار') + '</div>' +
       '</div></div>';
   }
@@ -478,7 +478,7 @@
         var numEl = app.querySelector('[data-num="' + key + '"]');
         var barEl = app.querySelector('.bar>span[data-k="' + key + '"]');
         if (numEl) {
-          if (key === 'm') numEl.innerHTML = Math.round(val) + '<small>مليار دولار</small>';
+          if (key === 'm') numEl.innerHTML = Math.round(val) + ' <small>مليار دولار</small>';
           else numEl.innerHTML = Math.round(val) + '<small>%</small>';
         }
         if (barEl && key !== 'm') barEl.style.width = Math.max(0, Math.min(100, val)) + '%';
