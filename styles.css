@@ -97,7 +97,7 @@ p{margin:0}
 .opt .t svg{width:14px;height:14px;flex:0 0 auto;stroke:var(--faint);fill:none;stroke-width:1.5;transition:transform .2s,stroke .2s}
 .opt .h{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .hint{display:inline-flex;align-items:center;gap:4px;font-size:10px;padding:2px 8px;border-radius:99px;}
-.hint svg{width:9px;height:9px;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.hint svg{width:9px;height:9px;stroke-width:2;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
 .hint.up{color:#8FCBAF;background:rgba(88,165,126,.09);border:1px solid rgba(88,165,126,.2)}
 .hint.dn{color:#DFA79A;background:rgba(192,121,106,.09);border:1px solid rgba(192,121,106,.2)}
 .hint.cash{color:var(--gold2);background:var(--goldwash);border:1px solid var(--goldline)}
@@ -317,7 +317,8 @@ button:focus-visible,.opt:focus-visible{outline:2px solid var(--gold);outline-of
 .herotext{position:relative;z-index:2;padding:74px 16px 16px}
 .herotext h1{font-family:var(--f-display);font-size:30px;color:#FBF8F1;margin-bottom:8px;text-shadow:0 2px 14px rgba(0,0,0,.6)}
 .herotext p{font-size:11.5px;line-height:1.9;color:rgba(242,239,232,.82);text-shadow:0 1px 8px rgba(0,0,0,.7)}
-.worldmap{margin:0 var(--gut) 14px;border:1px solid var(--line);border-radius:var(--r);background:rgba(255,255,255,.015);padding:6px;min-height:60px}
+.worldmap{margin:0 var(--gut) 10px;border:1px solid var(--line);border-radius:var(--r);background:rgba(255,255,255,.015);padding:6px;min-height:60px;max-height:150px;overflow:hidden}
+@media (max-width:420px){.worldmap{max-height:120px}.hero{max-height:150px}}
 .worldmap svg{width:100%;height:auto;display:block;max-height:200px}
 .worldmap #playable path{fill:#C9A227;fill-opacity:.9;transition:fill .2s}
 .worldmap #playable path:hover{fill:#F0D98C}
