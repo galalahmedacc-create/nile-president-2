@@ -46,7 +46,7 @@
   }
 
   /* ---------- persistence ---------- */
-  function save() { try { localStorage.setItem(SAVE, JSON.stringify({ st: S, at: Date.now() })); } catch (e) {} }
+  function save() { try { if (S) S.savedAt = Date.now(); localStorage.setItem(SAVE, JSON.stringify({ st: S, at: Date.now() })); } catch (e) {} }
   function loadSave() {
     try {
       var raw = localStorage.getItem(SAVE); if (!raw) return null;
@@ -280,6 +280,26 @@
     return out;
   }
 
+  function resumeCard(st) {
+    var c = N.country(st.country);
+    var total = N.TERM_DAYS * N.TERMS;
+    var last = (st.history && st.history.length) ? st.history[st.history.length - 1] : null;
+    var stats = [['p', 'الشعب'], ['e', 'الاقتصاد'], ['s', 'الأمن'], ['a', 'الجيش'], ['r', 'السمعة']]
+      .map(function (x) {
+        return '<span class="rs" style="color:' + statColor(x[0]) + '"><i>' + x[1] + '</i><b>' + Math.round(st[x[0]]) + '%</b></span>';
+      }).join('');
+    var art = ART[c.code];
+    var flag = art ? '<img class="rflag" src="art/flags/' + art + '.svg" alt="">'
+      : (HAS_FLAG[c.code] ? '<img class="rflag" src="flags/' + c.code.toLowerCase() + '.png" alt="">' : '<span class="rflag ph">' + String(c.ar).replace(/^ال/, '').slice(0, 1) + '</span>');
+    return '<div class="resumecard">' +
+      '<div class="rhead2">' + flag + '<div><b>' + c.ar + '</b><span>يوم ' + st.day + ' من ' + total + ' · الفترة ' + st.term + ' من ' + N.TERMS + '</span></div></div>' +
+      (last ? '<div class="rlast"><i>آخر قرار — يوم ' + last.day + '</i><span>' + last.title + ' · ' + last.choice + '</span></div>' : '') +
+      '<div class="rstats">' + stats + '<span class="rs gold"><i>الخزينة</i><b>' + Math.round(st.m) + ' مليار</b></span></div>' +
+      '<button class="btn btn-primary" data-act="resume">كمّل حكمك' + ic('arrow') + '</button>' +
+      '<button class="btn btn-quiet" data-act="newCountry">بلد جديدة</button>' +
+      '</div>';
+  }
+
   function select() {
     var list = allCountries();
     var saved = loadSave();
@@ -293,7 +313,7 @@
         '<p>هتحكم بلد حقيقية بأرقامها الحقيقية: سكان، اقتصاد، تضخم، جيش، ومشاكلها اللي على الأرض.</p></div>' +
       '</div>' +
       '<div id="worldmap" class="worldmap"></div>' +
-      (saved ? '<div class="resumewrap"><button class="btn btn-secondary" data-act="resume">كمّل حكمك في ' + N.country(saved.country).ar + ' — يوم ' + saved.day + ic('arrow') + '</button></div>' : '') +
+      (saved ? resumeCard(saved) : '') +
       '<div class="searchwrap"><input id="q" class="search" type="search" placeholder="دوّر على بلد — ' + list.length + ' بلد" autocomplete="off" value="' + selQuery.replace(/"/g, '&quot;') + '">' +
         '</div>' +
       '<div id="clist">' + countryList() + '</div>' +
@@ -648,7 +668,7 @@
       rows +
       '<p style="margin-top:14px;font-size:10.5px;color:var(--faint)">على الكمبيوتر: 1 / 2 / 3 للاختيار، وEnter أو مسافة للتكميل.</p>' +
       '<button class="btn btn-quiet" data-act="closeSheet">اقفل</button>' +
-      '<div style="height:8px"></div><button class="btn btn-quiet" data-act="changeCountry">تغيير البلد (هيبدأ حكم جديد)</button>');
+      '<div style="height:8px"></div><button class="btn btn-quiet" data-act="leaveGame">سيب الحكم وارجع للقائمة</button>');
   }
 
   function menuSheet() {
@@ -656,7 +676,7 @@
       '<button class="btn btn-quiet" data-act="rules" style="margin-bottom:8px">إزاي بتتلعب</button>' +
       '<button class="btn btn-quiet" data-act="history" style="margin-bottom:8px">سجل القرارات</button>' +
       '<button class="btn btn-quiet" data-act="charts" style="margin-bottom:8px">الأداء</button>' +
-      '<button class="btn btn-quiet" data-act="changeCountry">تغيير البلد (حكم جديد)</button>' +
+      '<button class="btn btn-quiet" data-act="leaveGame">سيب الحكم وارجع للقائمة</button>' +
       '<div style="height:8px"></div><button class="btn btn-quiet" data-act="closeSheet">اقفل</button>');
   }
   function confirmSheet(code) {
@@ -747,6 +767,7 @@
     else if (act === 'pickEvent') pickEvent(parseInt(btn.getAttribute('data-i'), 10));
     else if (act === 'next' || act === 'next2' || act === 'afterElection' || act === 'afterMercy') next();
     else if (act === 'new') { S = null; clearSave(); render(); }
+    else if (act === 'menu') menuSheet();
     else if (act === 'ask') confirmSheet(btn.getAttribute('data-code'));
     else if (act === 'bail') bail();
     else if (act === 'start') startNew(btn.getAttribute('data-code'));
@@ -754,13 +775,28 @@
       var rg = btn.getAttribute('data-region'); selOpen[rg] = !selOpen[rg];
       var cl2 = document.getElementById('clist'); if (cl2) cl2.innerHTML = countryList();
     }
-    else if (act === 'resume') { S = loadSave(); if (!S) { render(); return; } prevStats = null; render(); }
+    else if (act === 'resume') {
+      S = loadSave();
+      if (!S) { render(); return; }
+      prevStats = null;
+      var away = S.savedAt ? Math.floor((Date.now() - S.savedAt) / 86400000) : 0;
+      if (away >= 1 && S.phase === 'decision') {
+        var days = Math.min(away, 5);
+        for (var i = 0; i < days; i++) { S.m += N.income(S); N.drift(S); }
+        S.m += 0;
+        S.headline = 'غبت ' + days + ' يوم. البلد اتحرك من غيرك، والخزينة دفعت.';
+        S.away = days;
+      }
+      render();
+      if (S.away) toast('غبت ' + S.away + ' يوم — الشارع اتكلم');
+    }
     else if (act === 'history') historySheet();
     else if (act === 'rules') rulesSheet();
     else if (act === 'menu') menuSheet();
     else if (act === 'sound') toggleSound();
     else if (act === 'charts') chartSheet();
-    else if (act === 'changeCountry') { closeSheet(); S = null; clearSave(); render(); }
+    else if (act === 'leaveGame') { save(); closeSheet(); S = null; render(); }
+    else if (act === 'newCountry') { save(); closeSheet(); S = null; render(); }
   });
 
   sheet.addEventListener('click', function (e) {
@@ -773,7 +809,8 @@
     else if (act === 'rules') rulesSheet();
     else if (act === 'menu') menuSheet();
     else if (act === 'start') startNew(btn.getAttribute('data-code'));
-    else if (act === 'changeCountry') { closeSheet(); S = null; clearSave(); render(); }
+    else if (act === 'leaveGame') { save(); closeSheet(); S = null; render(); }
+    else if (act === 'newCountry') { save(); closeSheet(); S = null; render(); }
   });
 
   document.addEventListener('keydown', function (e) {
