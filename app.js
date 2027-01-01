@@ -182,7 +182,10 @@
         ? '<path d="M9 14V4M4.6 8.4L9 4l4.4 4.4"/>'
         : '<path d="M9 4v10M4.6 9.6L9 14l4.4-4.4"/>';
       var svg = '<svg viewBox="0 0 18 18">' + arrow + '</svg>';
-      return '<span class="hint ' + cls + '">' + svg + (x.strong ? svg : '') + x.name + '</span>';
+      var amt = x.k === 'm' ? (Math.abs(Math.round(x.v || 0)) + ' مليار') : (Math.abs(Math.round(x.v || 0)) + '');
+      var sign = x.dir === 'up' ? '+' : '−';
+      return '<span class="hint ' + cls + '">' + svg + (x.strong ? svg : '') + x.name +
+        (x.v || x.v === 0 ? ' <b class="amt">' + sign + amt + '</b>' : '') + '</span>';
     }).join('') + '</span>';
   }
 
@@ -793,7 +796,7 @@
   });
 
   window.addEventListener('popstate', function () {
-    if (S && S.phase !== 'over') { S = null; clearSave(); render(); }
+    if (S && S.phase !== 'over') { save(); S = null; render(); }
   });
 
   /* ---------- boot ---------- */
