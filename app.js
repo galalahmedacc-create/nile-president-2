@@ -75,7 +75,7 @@
   function r(v) { return Math.round(v); }
   function C() { return N.country(S && S.country); }
   function fmtN(n) {
-    function trim(x) { return String(x).replace(/\.0$/, ''); }
+    function trim(x) { return String(Number(x)); }
     if (n >= 1e12) return trim((n / 1e12).toFixed(2)) + ' تريليون';
     if (n >= 1e9) return trim((n / 1e9).toFixed(n >= 1e11 ? 0 : 1)) + ' مليار';
     if (n >= 1e6) return trim((n / 1e6).toFixed(1)) + ' مليون';
@@ -379,7 +379,7 @@
   }
 
   function render() {
-    if (!S) { app.innerHTML = select(); prevStats = null; return; }
+    if (!S) { app.innerHTML = select(); prevStats = null; loadWorld(); return; }
     switch (S.phase) {
       case 'decision': app.innerHTML = decision(); break;
       case 'outcome': app.innerHTML = outcome(); break;
@@ -601,4 +601,5 @@
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
   }
   app.innerHTML = select();
+  loadWorld();
 })();
