@@ -274,7 +274,7 @@
     (window.COUNTRIES || []).forEach(function (c) {
       if (!list.some(function (x) { return x.code === c.code; })) {
         list.push({ code: c.code, ar: c.ar, en: c.en, pop: c.pop, gdp: c.gdp, gdppc: Math.round(c.gdp / c.pop),
-          infl: c.infl, unemp: c.unemp, milPct: 0, debt: 0, region: '', income: '', featured: ORDER.indexOf(c.code) !== -1, issues: c.issues, cur: c.cur });
+          infl: c.infl, unemp: c.unemp, region: '', income: '', featured: ORDER.indexOf(c.code) !== -1, issues: c.issues, cur: c.cur });
       }
     });
     window.__all = list;
@@ -399,7 +399,7 @@
         '<div class="rtext">حصلت مشكلة في تحميل القرار. اضغط تحت وكمّل من غير ما تخسر حكمك.</div></div></div>' +
         '<div class="gright">' + actions('<button class="btn btn-primary" data-act="bail">كمّل القرار' + ic('arrow') + '</button>') + '</div></div>';
     }
-    var hideIdx = hideIdxFor(card);
+    var hideIdx = -1; /* الإخفاء اتشال: كل الاختيارات بتظهر بأثرها */
     var locks = N.lockMask ? N.lockMask(S, card) : card.opts.map(function (o) { return N.optionLocked(S, o); });
     var allLocked = locks.length > 0 && locks.every(function (x) { return x; });
     if (allLocked) locks = locks.map(function () { return true; });
@@ -442,8 +442,7 @@
   function event() {
     var ev = S.pendingEvent; if (!ev) return '';
     if (ev.opts && ev.opts.length) {
-      var hideIdx = hashStr(ev.id || '') % ev.opts.length;
-      var opts = ev.opts.map(function (o, i) { return optionBtn(o, i, 'pickEvent', hideIdx, false); }).join('');
+      var opts = ev.opts.map(function (o, i) { return optionBtn(o, i, 'pickEvent', -1, false); }).join('');
       return '<div class="screen game">' + topbar(true) +
         '<div class="gleft">' + hud() + ticker() +
           '<div class="card crisis"><div class="eyebrow"><span class="who">حدث طارئ</span><span class="tag">لازم قرار</span></div>' +

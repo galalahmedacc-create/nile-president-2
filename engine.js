@@ -327,7 +327,6 @@
     else if (st.s <= 0) r = 'security';
     else if (st.a <= 0) r = 'army';
     else if (st.r <= 0) r = 'reputation';
-    else if (st.m <= -120) r = 'money';
     if (!r) return null;
     if (!st.mercyUsed && !st.mercy && st.day > 2) {
       var key = REASON_KEY[r] || 'm';
@@ -537,7 +536,7 @@
     st.series.push({ d: st.day, p: Math.round(st.p), e: Math.round(st.e), m: Math.round(st.m) });
     if (st.m < 0) st.e = clamp(st.e - 1.0, 0, 100);
     if (checkEnd(st)) { st.phase = st.mercy ? 'mercy' : 'over'; return; }
-    st.negDays = (st.m < 0.04 * (st.m0 || 1)) ? (st.negDays || 0) + 1 : 0;
+    st.negDays = (st.m < 0) ? (st.negDays || 0) + 1 : 0;
     if (st.negDays >= 3) {
       if ((st.bankruptcies || 0) >= 1) { st.over = { reason: 'money', day: st.day, term: st.term }; st.phase = 'over'; return; }
       root.__bankCard = bankruptCard(st); st.bankCard = true; st.cur = '__bankrupt'; st.day += 1; st.phase = 'decision'; return;
@@ -548,7 +547,7 @@
 
   function runElection(st) {
     var votes = Math.round(0.5 * st.p + 0.16 * st.e + 0.12 * st.s + 0.12 * st.a + 0.1 * st.r) + (st.bias || 0);
-    votes -= Math.min(2, 0.5 * (st.free || 0));
+    if ((st.free || 0) >= 12) votes -= 1;
     votes = clamp(votes, 0, 100);
     var need = NEEDS[Math.min(st.term - 1, NEEDS.length - 1)] - (st.needAdj || 0);
     var passed = votes >= need;
@@ -602,7 +601,7 @@
   }
 
   root.NILE = {
-    VERSION: 'v21.13',
+    VERSION: 'v21.14',
     TERM_DAYS: TERM_DAYS, TERMS: TERMS, KEYS: KEYS, NAMES: NAMES, NEEDS: NEEDS, ADVISORS: ADVISORS,
     newGame: newGame, drawCard: drawCard, choose: choose, chooseEvent: chooseEvent, advance: advance,
     runElection: runElection, continueFromOutcome: continueFromOutcome, continueFromEvent: continueFromEvent,
