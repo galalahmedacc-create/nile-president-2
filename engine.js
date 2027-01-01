@@ -249,15 +249,19 @@
   }
 
   /* الخزينة: الحاجة الحقيقية اللي بتقفل الاختيارات */
-  function needOf(opt) {
-    if (typeof opt.need === 'number') return opt.need;
-    var cost = opt.e && opt.e.m;
-    if (typeof cost === 'number' && cost <= -10) return Math.round(-cost * 1.15);
-    return 0;
+  /* التكلفة الحقيقية زي ما المحرك بيطبقها (LOSS + تحجيم الموازنة) */
+  function effCost(st, opt) {
+    var c = opt.e && opt.e.m;
+    if (typeof c !== 'number' || c >= 0) return 0;
+    return c * LOSS * mscOf(st);
+  }
+  function needOf(st, opt) {
+    var cost = effCost(st, opt);
+    return cost < 0 ? Math.ceil(-cost) : 0;
   }
   function optionLocked(st, opt) {
-    var cost = opt.e && opt.e.m;
-    if (typeof cost !== 'number' || cost > -8) return false;
+    var cost = effCost(st, opt);
+    if (cost > -8 * mscOf(st)) return false;
     return st.m + cost < 0;
   }
   /* كل كارت لازم يفضل فيه اختيار واحد على الأقل قابل للعب */
@@ -527,13 +531,13 @@
   }
 
   root.NILE = {
-    VERSION: 'v21.7',
+    VERSION: 'v21.7.1',
     TERM_DAYS: TERM_DAYS, TERMS: TERMS, KEYS: KEYS, NAMES: NAMES, NEEDS: NEEDS, ADVISORS: ADVISORS,
     newGame: newGame, drawCard: drawCard, choose: choose, chooseEvent: chooseEvent, advance: advance,
     runElection: runElection, continueFromOutcome: continueFromOutcome, continueFromEvent: continueFromEvent,
     continueFromMercy: continueFromMercy, continueFromElection: continueFromElection,
     checkEnd: checkEnd, hintOf: hintOf, needOf: needOf,
-    optionLocked: optionLocked, lockMask: lockMask, findCard: findCard, findEvent: findEvent, deltaList: deltaList,
+    optionLocked: optionLocked, lockMask: lockMask, needOf: needOf, effCost: effCost, findCard: findCard, findEvent: findEvent, deltaList: deltaList,
     income: income, drift: drift, country: country, pool: pool, startStats: startStats, budgetOf: budgetOf,
     consequence: consequence, statusWord: statusWord, eligible: eligible
   };

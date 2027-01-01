@@ -325,9 +325,9 @@
   function cleanWho(w) { return String(w || 'مجلس الوزراء').replace(/[\s—–-]+$/, ''); }
 
   function optionBtn(o, i, act, hideIdx, locked) {
-    var need = N.needOf(o);
+    var need = N.needOf ? N.needOf(S, o) : 0;
     var tail;
-    if (locked) tail = '<span class="needline">' + ic('treasury') + 'محتاج ' + need + ' مليار دولار في الخزينة</span>';
+    if (locked) tail = '<span class="needline">' + ic('treasury') + 'محتاج ' + need + ' — عندك ' + Math.round(S.m) + '</span>';
     else if (i === hideIdx) tail = '<span class="h"><span class="hint unk">الأثر مش واضح</span></span>';
     else tail = hintHtml(o);
     return '<button class="opt' + (locked ? ' locked' : '') + '" data-act="' + act + '" data-i="' + i + '"' + (locked ? ' disabled' : '') + '>' +
