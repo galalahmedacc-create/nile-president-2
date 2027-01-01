@@ -280,7 +280,7 @@
       var k = KEYS[i];
       if (typeof e[k] === 'number') {
         /* ضرر دائم: الاختيار الوحش بيسيب أثر مايترجعش — ده اللي بيدّي اللعبة ذاكرة */
-        if (e[k] < 0) { st.leg = st.leg || {}; st.leg[k] = Math.min(5, (st.leg[k] || 0) + (-e[k]) * 0.15); }
+        if (e[k] < 0) { st.leg = st.leg || {}; st.leg[k] = Math.min(2, (st.leg[k] || 0) + (-e[k]) * 0.06); }
         var v = e[k] > 0 ? e[k] * GAIN : e[k] * LOSS * (st.dmg || 1);
         st[k] = clamp(st[k] + v, 0, 100);
       }
@@ -590,7 +590,7 @@
     var base = 0.5 * st.p + 0.16 * st.e + 0.12 * st.s + 0.12 * st.a + 0.1 * st.r;
     var leg = st.leg || {}, legSum = 0;
     for (var lk in leg) legSum += leg[lk];
-    var votes = Math.round(base - legSum * 0.3) + (st.bias || 0);
+    var votes = Math.round(base - legSum * 0.15) + (st.bias || 0);
     if ((st.free || 0) >= 12) votes -= 1;
     votes = clamp(votes, 0, 100);
     var need = NEEDS[Math.min(st.term - 1, NEEDS.length - 1)] - (st.needAdj || 0);
@@ -645,7 +645,7 @@
   }
 
   root.NILE = {
-    VERSION: 'v21.27',
+    VERSION: 'v21.28',
     TERM_DAYS: TERM_DAYS, TERMS: TERMS, KEYS: KEYS, NAMES: NAMES, NEEDS: NEEDS, ADVISORS: ADVISORS,
     newGame: newGame, drawCard: drawCard, choose: choose, chooseEvent: chooseEvent, advance: advance,
     runElection: runElection, continueFromOutcome: continueFromOutcome, continueFromEvent: continueFromEvent,
