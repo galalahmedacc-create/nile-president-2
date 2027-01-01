@@ -595,11 +595,11 @@
     var s0 = N.startStats(c);
     openSheet('<h3>تحكم ' + c.ar + '؟</h3>' +
       '<div class="cfacts">' +
-        '<div class="cf"><i>سكان</i><b>' + fmtN(c.pop) + '</b></div>' +
-        '<div class="cf"><i>الناتج</i><b>' + fmtN(c.gdp) + ' $</b></div>' +
-        '<div class="cf"><i>تضخم</i><b>' + (c.infl || 0) + '%</b></div>' +
-        '<div class="cf"><i>بطالة</i><b>' + (c.unemp || 0) + '%</b></div>' +
-        '<div class="cf"><i>الخزينة</i><b>' + s0.m + ' مليار $</b></div>' +
+        '<div class="cf"><i>سكان</i><b><bdi dir="ltr">' + fmtN(c.pop) + '</bdi></b></div>' +
+        '<div class="cf"><i>الناتج</i><b><bdi dir="ltr">' + fmtN(c.gdp) + ' $</bdi></b></div>' +
+        '<div class="cf"><i>تضخم</i><b><bdi dir="ltr">' + (c.infl || 0) + '%</bdi></b></div>' +
+        '<div class="cf"><i>بطالة</i><b><bdi dir="ltr">' + (c.unemp || 0) + '%</bdi></b></div>' +
+        '<div class="cf"><i>الخزينة</i><b><bdi dir="ltr">' + s0.m + ' مليار $</bdi></b></div>' +
         '<div class="cf"><i>العملة</i><b>' + (c.cur || 'دولار') + '</b></div>' +
       '</div>' +
       (c.issues && c.issues.length ? '<p style="margin-top:10px">أهم الملفات: ' + c.issues.slice(0, 3).join(' · ') + '</p>' : '') +
