@@ -107,6 +107,13 @@
   }
   function statColor(k) { return { p: 'var(--p)', e: 'var(--e)', a: 'var(--a)', s: 'var(--s)', r: 'var(--r)' }[k]; }
   function statName(k) { return N.NAMES[k]; }
+  var MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  function monthOf(day) { var d = Math.max(1, Math.min(45, day)); return { y: Math.floor((d - 1) / 12) + 1, m: ((d - 1) % 12) + 1 }; }
+  function stamp(day) {
+    var x = monthOf(day);
+    var years = ['الأولى', 'التانية', 'التالتة', 'الرابعة'];
+    return 'السنة ' + years[Math.min(3, x.y - 1)] + ' · ' + MONTHS[x.m - 1];
+  }
   function hashStr(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
 
   function statCell(k) {
@@ -128,7 +135,7 @@
       '<div class="cell treasury' + (S.m < 0 ? ' neg' : '') + '">' +
         '<div class="ctop"><span class="cn" style="color:var(--gold2)">' + ic('treasury') + 'الخزينة</span>' +
         '<span class="cv" data-num="m">' + mv + ' <small>مليار دولار</small></span></div>' +
-        '<div class="cst">' + (S.m < 0 ? 'في العجز — القرارات الغالية مقفولة' : 'دخل يومي ' + N.income(S) + ' مليار دولار') + '</div>' +
+        '<div class="cst">' + (S.m < 0 ? 'في العجز — القرارات الغالية مقفولة' : 'دخل شهري ' + N.income(S) + ' مليار دولار') + '</div>' +
       '</div></div>';
   }
 
@@ -152,7 +159,7 @@
         '<div class="brand-txt"><b>' + C().ar + '</b><i>مكتب الرئيس</i></div></div>' +
       '<div class="tbright">' +
         '<div class="meta-pill">' + ic('clock', 'width:12px;height:12px;stroke:var(--faint);fill:none;stroke-width:1.4') +
-          '<span>اليوم</span><b>' + S.day + '</b>' +
+          '<span>' + stamp(S.day) + '</span>' +
           '<span class="sep">·</span><span>الفترة</span><b>' + S.term + '</b><span>من ' + N.TERMS + '</span></div>' +
         '<button class="icon-btn" data-act="charts" aria-label="الأداء">' + ic('trend') + '</button>' +
         '<button class="icon-btn" data-act="menu" aria-label="القايمة">' + ic('settings') + '</button>' +
@@ -169,7 +176,7 @@
     if (!S.proj) return '';
     var pct = Math.round((1 - S.proj.left / S.proj.days) * 100);
     return '<div class="proj"><div class="ptop">' + ic('project') + '<span>' + S.proj.title + '</span>' +
-      '<b>' + (S.proj.left <= 1 ? 'بيكمل النهاردة' : (S.proj.left - 1) + ' يوم للباقي') + '</b></div>' +
+      '<b>' + (S.proj.left <= 1 ? 'بيكمل الشهر ده' : (S.proj.left - 1) + ' شهر للباقي') + '</b></div>' +
       '<div class="pbar"><span style="width:' + Math.max(4, Math.min(100, pct)) + '%"></span></div></div>';
   }
 
@@ -346,9 +353,9 @@
     }
     if (!card) {
       return '<div class="screen game">' + topbar(false) + '<div class="gleft">' + hud() +
-        '<div class="result"><div class="rhead"><div class="rlabel">استرجاع</div><h2>اليوم ده مش لاقي ملف</h2></div>' +
+        '<div class="result"><div class="rhead"><div class="rlabel">استرجاع</div><h2>القرار ده مش لاقي ملف</h2></div>' +
         '<div class="rtext">حصلت مشكلة في تحميل القرار. اضغط تحت وكمّل من غير ما تخسر حكمك.</div></div></div>' +
-        '<div class="gright">' + actions('<button class="btn btn-primary" data-act="bail">كمّل اليوم' + ic('arrow') + '</button>') + '</div></div>';
+        '<div class="gright">' + actions('<button class="btn btn-primary" data-act="bail">كمّل القرار' + ic('arrow') + '</button>') + '</div></div>';
     }
     var hideIdx = hideIdxFor(card);
     var locks = N.lockMask ? N.lockMask(S, card) : card.opts.map(function (o) { return N.optionLocked(S, o); });
@@ -356,7 +363,7 @@
     if (allLocked) locks = locks.map(function () { return true; });
     var opts = card.opts.map(function (o, i) { return optionBtn(o, i, 'pick', hideIdx, locks[i]); }).join('');
     if (allLocked) opts = '<button class="opt bailout" data-act="bail" data-i="0"><span class="kbd">0</span>' +
-      '<span class="t"><span>اسحب القرار وكمّل اليوم</span>' + ic('chevron') + '</span>' +
+      '<span class="t"><span>اسحب القرار وكمّل</span>' + ic('chevron') + '</span>' +
       '<span class="h"><span class="hint dn">الشعب −2%</span></span></button>';
     return '<div class="screen game">' + topbar(true) +
       '<div class="gleft">' + hud() + realFacts() + ticker() +
@@ -381,12 +388,12 @@
           '<div class="rhead"><div class="rlabel">نتيجة القرار</div><h2>' + r2.title + '</h2></div>' +
           '<div class="rtext">' + r2.text + '</div>' +
           (r2.why ? '<div class="why"><b>اللي هيحصل بعد كده:</b> ' + r2.why + '</div>' : '') +
-          (r2.proj ? '<div class="why"><b>مشروع بدأ:</b> ' + r2.proj.title + ' — ' + r2.proj.days + ' أيام، والنتيجة بتظهر آخر المشروع.</div>' : '') +
+          (r2.proj ? '<div class="why"><b>مشروع بدأ:</b> ' + r2.proj.title + ' — ' + r2.proj.days + ' شهور، والنتيجة بتظهر آخر المشروع.</div>' : '') +
           deltaRows(r2.deltas) +
         '</div>' + projBar() +
       '</div>' +
       '<div class="gright">' + advisorBox(r2.advisor) +
-        actions('<button class="btn btn-primary" data-act="next">' + (over ? 'شوف اللي حصل' : 'اليوم التالي') + ic('arrow') + '</button>') +
+        actions('<button class="btn btn-primary" data-act="next">' + (over ? 'شوف اللي حصل' : 'القرار التالي') + ic('arrow') + '</button>') +
       '</div></div>';
   }
 
@@ -424,7 +431,7 @@
           deltaRows(res.deltas) + '</div>' +
       '</div>' +
       '<div class="gright">' + advisorBox(res.advisor) +
-        actions('<button class="btn btn-primary" data-act="next2">' + (S.over ? 'شوف اللي حصل' : 'اليوم التالي') + ic('arrow') + '</button>') + '</div></div>';
+        actions('<button class="btn btn-primary" data-act="next2">' + (S.over ? 'شوف اللي حصل' : 'القرار التالي') + ic('arrow') + '</button>') + '</div></div>';
   }
 
   function mercy() {
@@ -451,7 +458,7 @@
     }).join('');
     var gap = el.votes - el.need;
     return '<div class="screen elect">' +
-      '<div class="kick">' + (el.term === 1 ? 'الانتخابات الأولى' : el.term === 2 ? 'الانتخابات التانية' : 'الانتخابات التالتة') + '</div>' +
+      '<div class="kick">' + (el.term === 1 ? 'محطة المقاعد — برلمانية' : el.term === 2 ? 'الانتخابات الرئاسية' : 'حكم تاريخي') + '</div>' +
       '<h1>' + (el.passed ? 'كسبت الفترة' : 'خسرت الانتخابات') + '</h1>' +
       '<div class="big"><bdi dir="ltr">' + el.votes + '%</bdi></div>' +
       '<p class="sub">نصيبك من الأصوات · محتاج <bdi dir="ltr">' + el.need + '%</bdi> عشان تكمل' +
@@ -471,7 +478,7 @@
     var end = (window.ENDINGS || {})[o.reason] || (window.ENDINGS || {}).election;
     var win = o.reason === 'win';
     var cells = [
-      ['أيام في الحكم', S.day], ['فترات كاملة', Math.max(0, S.term - (win ? 0 : 1))],
+      ['قرارات في الحكم', S.day], ['فترات كاملة', Math.max(0, S.term - (win ? 0 : 1))],
       ['الشعب', r(S.p) + '%'], ['الاقتصاد', r(S.e) + '%'],
       ['الجيش', r(S.a) + '%'], ['الأمن', r(S.s) + '%'],
       ['السمعة', r(S.r) + '%'], ['الخزينة', r(S.m) + ' مليار دولار']
@@ -591,7 +598,7 @@
   function historySheet() {
     var items = (S && S.history) ? S.history.slice().reverse() : [];
     var body = items.length ? items.map(function (h) {
-      return '<div class="li"><div class="dd">يوم ' + h.day + '</div><div class="cc"><b>' + h.title + '</b><span>' + h.choice + '</span></div></div>';
+      return '<div class="li"><div class="dd">' + stamp(h.day) + '</div><div class="cc"><b>' + h.title + '</b><span>' + h.choice + '</span></div></div>';
     }).join('') : '<p>لسه مفيش قرارات اتاخدت.</p>';
     openSheet('<h3>سجل الرئاسة</h3><div class="log">' + body + '</div>' +
       '<div style="height:14px"></div><button class="btn btn-quiet" data-act="closeSheet">اقفل</button>');
@@ -602,7 +609,7 @@
     if (raw.length < 3) {
       return '<div class="chart"><div class="chead"><span class="cl" style="color:' + color + '">' +
         ic(key === 'm' ? 'treasury' : key) + label + '</span><span class="cv" dir="ltr">' + (raw[0] || 0) + '<small>' + unit + '</small></span></div>' +
-        '<div class="cwait">الخط هيبدأ يترسم بعد كام يوم من الحكم</div></div>';
+        '<div class="cwait">الخط هيبدأ يترسم بعد كام قرار</div></div>';
     }
     var data = raw, w = 300, h = 78, pad = 4;
     var min = Math.min.apply(null, data), max = Math.max.apply(null, data);
@@ -622,7 +629,7 @@
         '<path d="' + area + '" fill="' + color + '" opacity=".08"/>' +
         '<path class="cl' + key + '" d="' + line + '" fill="none" stroke="' + color + '" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>' +
       '</svg>' +
-      '<div class="caxis"><span>يوم 1</span><span>يوم ' + S.day + '</span></div>' +
+      '<div class="caxis"><span>' + stamp(1) + '</span><span>' + stamp(S.day) + '</span></div>' +
       '</div>';
   }
 
@@ -632,7 +639,7 @@
       spark('e', '#6E93C9', 'الاقتصاد', '%') +
       spark('m', '#C6A15B', 'الخزينة', ' مليار دولار');
     openSheet('<h3>الأداء خلال الفترة</h3>' + body +
-      '<p style="margin-top:10px;font-size:10.5px;color:var(--faint)">الخط بيبدأ من يوم 1 لحد النهاردة. الأرقام بتتحسب بعد كل يوم.</p>' +
+      '<p style="margin-top:10px;font-size:10.5px;color:var(--faint)">الخط بيبدأ من أول شهر لحد الشهر الحالي. الأرقام بتتحسب بعد كل قرار.</p>' +
       '<button class="btn btn-quiet" data-act="closeSheet">اقفل</button>');
     setTimeout(function () {
       Array.prototype.forEach.call(sheetBody.querySelectorAll('path[class^="cl"]'), function (p) {
@@ -647,10 +654,10 @@
   function tutorial() {
     openSheet('<h3>قبل ما تبدأ — 4 حاجات بس</h3>' +
       '<div class="tut">' +
-        '<div class="tstep"><span class="tn">1</span><div><b>كل يوم قرار واحد</b><span>كارت واحد و3 اختيارات. اقرا، اختار، وخلاص. مفيش مؤقت.</span></div></div>' +
+        '<div class="tstep"><span class="tn">1</span><div><b>كل شهر قرار واحد</b><span>كارت واحد و3 اختيارات. اقرا، اختار، وخلاص. مفيش مؤقت.</span></div></div>' +
         '<div class="tstep"><span class="tn">2</span><div><b>5 مؤشرات + خزينة</b><span>الشعب، الاقتصاد، الجيش، الأمن، السمعة، والخزينة. الخزينة = الفلوس اللي بتصرف منها، ولو خلصت الاختيارات الغالية بتتقفل.</span></div></div>' +
-        '<div class="tstep"><span class="tn">3</span><div><b>مش كل أثر واضح</b><span>قبل ما تختار هتشوف اتجاه الأثر بس (فوق/تحت)، والأرقام بتظهر بعد القرار. وبعض القرارات أثرها بيظهر بعد أيام.</span></div></div>' +
-        '<div class="tstep"><span class="tn">4</span><div><b>كل 15 يوم انتخابات</b><span>محتاج نصيبك من الأصوات يوصل للحد المطلوب. 3 فترات كاملة = حكم تاريخي، وأي مؤشر يوصل صفر = نهاية الحكم.</span></div></div>' +
+        '<div class="tstep"><span class="tn">3</span><div><b>مش كل أثر واضح</b><span>قبل ما تختار هتشوف اتجاه الأثر بس (فوق/تحت)، والأرقام بتظهر بعد القرار. وبعض القرارات أثرها بيظهر بعد شهور.</span></div></div>' +
+        '<div class="tstep"><span class="tn">4</span><div><b>كل 15 قرار محطة انتخابية</b><span>محتاج نصيبك من الأصوات يوصل للحد المطلوب. 3 فترات كاملة = حكم تاريخي، وأي مؤشر يوصل صفر = نهاية الحكم.</span></div></div>' +
       '</div>' +
       '<button class="btn btn-primary" data-act="closeTut" style="margin-top:14px">فهمت، ابدأ</button>' +
       '<div style="height:8px"></div><button class="btn btn-quiet" data-act="rules">التفاصيل الكاملة</button>');
@@ -659,12 +666,12 @@
   function rulesSheet() {
     var c = C();
     var rows = [
-      ['clock', 'كل يوم قرار واحد. مفيش يوم بيعدي من غير ما تختار.'],
+      ['clock', 'كل قرار = شهر. مفيش شهر بيعدي من غير ما تختار.'],
       ['people', 'المؤشرات: الشعب، الاقتصاد، الجيش، الأمن، السمعة. كل واحد من 0 لـ100.'],
-      ['treasury', 'الخزينة بالدولار: بتبدأ ' + N.budgetOf(c) + ' مليار دولار (تقدير 35% من ناتج ' + c.ar + ')، والدخل اليومي حوالي ' + N.income(S || { m0: N.budgetOf(c), e: 55 }) + ' مليار. الاختيار الغالي بيتقفل لو الخزينة مش كفاية.'],
-      ['trend', 'مش كل أثر ظاهر. بعض الاختيارات أثرها بيظهر بعد أيام، وبعضها بيفتح مشروع 4 أيام بشريط تقدم.'],
+      ['treasury', 'الخزينة بالدولار: بتبدأ ' + N.budgetOf(c) + ' مليار دولار (تقدير 35% من ناتج ' + c.ar + ')، والدخل الشهري حوالي ' + N.income(S || { m0: N.budgetOf(c), e: 55 }) + ' مليار. الاختيار الغالي بيتقفل لو الخزينة مش كفاية.'],
+      ['trend', 'مش كل أثر ظاهر. بعض الاختيارات أثرها بيظهر بعد شهور، وبعضها بيفتح مشروع 4 شهور بشريط تقدم.'],
       ['alert', 'بعد كل قرار ممكن يجي حدث طارئ بقراره.'],
-      ['ballot', 'كل 15 يوم انتخابات. الحد المطلوب: ' + N.NEEDS.join(' / ') + ' للتلات فترات.'],
+      ['ballot', 'كل 15 قرار محطة انتخابية. الحد المطلوب: ' + N.NEEDS.join(' / ') + ' للتلات فترات.'],
       ['check', '3 فترات كاملة = حكم تاريخي. أي مؤشر يوصل صفر = نهاية الحكم.'],
       ['advice', 'مرة واحدة بس في الحكم، لو مؤشر وصل صفر، البلد بيديك لقطة رجوع. بعدها مفيش.']
     ].map(function (x) { return '<div class="rl">' + ic(x[0]) + '<span>' + x[1] + '</span></div>'; }).join('');
@@ -698,7 +705,7 @@
         '<div class="cf"><i>العملة</i><b>' + (c.cur || 'دولار') + '</b></div>' +
       '</div>' +
       (c.issues && c.issues.length ? '<p style="margin-top:10px">أهم الملفات: ' + c.issues.slice(0, 3).join(' · ') + '</p>' : '') +
-      '<p style="font-size:11px;color:var(--faint)">3 فترات، كل واحدة 15 يوم، وانتخابات في آخر كل فترة.</p>' +
+      '<p style="font-size:11px;color:var(--faint)">3 فترات، كل واحدة 15 قرار (سنة وشوية)، ومحطة انتخابية في آخر كل فترة.</p>' +
       '<button class="btn btn-primary" data-act="start" data-code="' + code + '" style="margin-top:8px">ابدأ الحكم' + ic('arrow') + '</button>' +
       '<div style="height:8px"></div><button class="btn btn-quiet" data-act="closeSheet">رجوع للقائمة</button>');
   }
@@ -785,11 +792,11 @@
         var days = Math.min(away, 5);
         for (var i = 0; i < days; i++) { S.m += N.income(S); N.drift(S); }
         S.m += 0;
-        S.headline = 'غبت ' + days + ' يوم. البلد اتحرك من غيرك، والخزينة دفعت.';
+        S.headline = 'غبت فترة. البلد اتحرك من غيرك، والخزينة دفعت.';
         S.away = days;
       }
       render();
-      if (S.away) toast('غبت ' + S.away + ' يوم — الشارع اتكلم');
+      if (S.away) toast('غبت فترة — الشارع اتكلم');
     }
     else if (act === 'history') historySheet();
     else if (act === 'rules') rulesSheet();
