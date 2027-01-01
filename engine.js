@@ -54,10 +54,9 @@
   function pool(st) {
     var base = (root.DECISIONS || []).filter(function (c) { return !c.c || c.c === st.country; });
     var extra = (root.COUNTRY_CARDS && root.COUNTRY_CARDS[st.country]) || [];
-    var made = [];
     var crafted = (root.COUNTRIES || []).some(function (c) { return c.code === st.country; });
-    if (!crafted && root.genCards) made = root.genCards(country(st.country));
-    return base.concat(extra, made);
+    if (!extra.length && !crafted && root.genCards) extra = root.genCards(country(st.country));
+    return base.concat(extra);
   }
   function findCard(id) {
     var hit = byId(root.DECISIONS || [], id) || byId(root.CRISES || [], id);
@@ -67,6 +66,9 @@
     return null;
   }
   function findEvent(id) { return byId(root.EVENTS || [], id); }
+  function eventPool(st) {
+    return (root.EVENTS || []).filter(function (e) { return !e.c || e.c === st.country; });
+  }
 
   function eligible(st, list) {
     var f = st.flags || [], seen = st.seen || [];
@@ -223,8 +225,8 @@
     st.headline = card.title + ' — ' + opt.t;
     checkEnd(st);
     if (!st.over && !st.pendingEvent && rnd(st) < 0.38) {
-      if (!st.evdeck.length) st.evdeck = shuffled(st, eligible(st, root.EVENTS || []).map(function (e) { return e.id; }));
-      if (!st.evdeck.length) st.evdeck = shuffled(st, (root.EVENTS || []).map(function (e) { return e.id; }));
+      if (!st.evdeck.length) st.evdeck = shuffled(st, eligible(st, eventPool(st)).map(function (e) { return e.id; }));
+      if (!st.evdeck.length) st.evdeck = shuffled(st, eventPool(st).map(function (e) { return e.id; }));
       var ev = findEvent(st.evdeck.shift());
       if (ev) {
         if (ev.opts && ev.opts.length) {
