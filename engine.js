@@ -83,18 +83,21 @@
   }
 
   function pool(st) {
-    var base = (root.DECISIONS || []).filter(function (c) { return !c.c || c.c === st.country; });
+    /* قرار (ب): الحزمة هي المصدر الوحيد لكل بلد. DECISIONS القديمة مؤرشفة.
+       البلد اللي مالهاش حزمة بياخد كروت مولّدة. */
     var extra = (root.COUNTRY_CARDS && root.COUNTRY_CARDS[st.country]) || [];
-    if (extra.length) base = base.filter(function (c) { return !c.c; });
-    if (!base.length && root.genCards) {
-      var gen = root.genCards(country(st.country)) || [];
-      var have = {};
-      extra.concat(gen).forEach(function (c) { have[c.id] = 1; });
-      var merged = extra.slice();
-      gen.forEach(function (c) { if (!merged.some(function (x) { return x.id === c.id; })) merged.push(c); });
-      extra = merged;
+    if (extra.length) return extra;
+    if (root.genCards) return root.genCards(country(st.country)) || [];
+    return (root.DECISIONS || []).filter(function (c) { return !c.c; });
+  }
+  function weightedIds(st) {
+    var p = pool(st), out = [];
+    var cc = root.COUNTRY_CARDS && root.COUNTRY_CARDS[st.country];
+    for (var i = 0; i < p.length; i++) {
+      var w = (cc && cc.indexOf(p[i]) !== -1) ? 3 : 1;
+      for (var j = 0; j < w; j++) out.push(p[i].id);
     }
-    return base.concat(extra);
+    return out;
   }
   function ensurePlayable(card) {
     if (!card || !card.opts || !card.opts.length || card._nf) return card;
@@ -105,8 +108,8 @@
     card._nf = 1;
     return card;
   }
-  function findCard(id) {
-    if (id === '__bankrupt') return root.__bankCard || null;
+  function findCard(id, st) {
+    if (id === '__bankrupt') return (st && st.bankObj) || root.__bankCard || null;
     var hit = byId(root.DECISIONS || [], id) || byId(root.CRISES || [], id);
     if (hit) return ensurePlayable(hit);
     var cc = root.COUNTRY_CARDS || {};
@@ -203,14 +206,14 @@
       }
       if (st.cdeck.length) { var cid = st.cdeck.shift(); markSeen(st, cid); return cid; }
     }
-    if (!st.deck.length) st.deck = shuffled(st, eligible(st, pool(st)).map(function (c) { return c.id; }));
+    if (!st.deck.length) st.deck = shuffled(st, pool(st).map(function (c) { return c.id; }));
     if (!st.deck.length) {
       var fresh = pool(st).filter(function (c) { return (st.termSeen || []).indexOf(c.id) === -1; });
       if (fresh.length) {
         st.deck = shuffled(st, fresh.map(function (c) { return c.id; }));
       } else {
         st.termSeen = [];
-        st.deck = shuffled(st, pool(st).map(function (c) { return c.id; }));
+        st.deck = shuffled(st, weightedIds(st));
       }
     }
     for (var guard = 0; guard < 10; guard++) {
@@ -412,7 +415,7 @@
   }
 
   function choose(st, idx) {
-    var card = findCard(st.cur);
+    var card = findCard(st.cur, st);
     if (!card) return null;
     var mask = lockMask(st, card);
     if (mask.every(Boolean)) return bail(st);
@@ -539,7 +542,7 @@
     st.negDays = (st.m < 0) ? (st.negDays || 0) + 1 : 0;
     if (st.negDays >= 3) {
       if ((st.bankruptcies || 0) >= 1) { st.over = { reason: 'money', day: st.day, term: st.term }; st.phase = 'over'; return; }
-      root.__bankCard = bankruptCard(st); st.bankCard = true; st.cur = '__bankrupt'; st.day += 1; st.phase = 'decision'; return;
+      st.bankObj = bankruptCard(st); root.__bankCard = st.bankObj; st.bankCard = true; st.cur = '__bankrupt'; st.day += 1; st.phase = 'decision'; return;
     }
     if (st.day % TERM_DAYS === 0) { runElection(st); }
     else { st.day += 1; st.cur = drawCard(st); st.phase = 'decision'; }
@@ -601,7 +604,7 @@
   }
 
   root.NILE = {
-    VERSION: 'v21.14',
+    VERSION: 'v21.15',
     TERM_DAYS: TERM_DAYS, TERMS: TERMS, KEYS: KEYS, NAMES: NAMES, NEEDS: NEEDS, ADVISORS: ADVISORS,
     newGame: newGame, drawCard: drawCard, choose: choose, chooseEvent: chooseEvent, advance: advance,
     runElection: runElection, continueFromOutcome: continueFromOutcome, continueFromEvent: continueFromEvent,

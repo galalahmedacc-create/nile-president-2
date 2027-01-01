@@ -151,7 +151,7 @@
     var tail = d > 0 ? 'تكفي ' + d + ' يوم' : 'مش مكفية';
     var nd = S.negDays || 0;
     if (S.m < 0) return 'تحت الصفر · ' + Math.min(3, Math.max(1, nd)) + '/3 · ' + tail;
-    return 'دخل يومي ' + N.income(S) + ' مليار $';
+    return 'دخل شهري ' + N.income(S) + ' مليار $';
   }
 
   function hud() {
