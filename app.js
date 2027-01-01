@@ -152,31 +152,86 @@
   function actions(html) { return '<div class="actions">' + html + '</div>'; }
 
   /* ---------- screens ---------- */
-  function countryCard(c, big) {
+  var HAS_FLAG = { EG:1, SA:1, AE:1, TR:1, MA:1, JO:1, QA:1, KW:1, NG:1, ID:1, KE:1, PK:1 };
+  var selOpen = {}, selQuery = '';
+
+  function allCountries() {
+    if (window.__all) return window.__all;
+    var crafted = {};
+    (window.COUNTRIES || []).forEach(function (c) { crafted[c.code] = c; });
+    var list = (window.WB || []).map(function (w) {
+      var c = crafted[w.c];
+      return {
+        code: w.c, ar: w.ar, en: w.en, pop: w.pop, gdp: w.gdp, gdppc: w.gdppc,
+        infl: w.infl, unemp: w.unemp, milPct: w.mil, debt: w.debt,
+        region: (window.WB_REGIONS || [])[w.r] || '', income: (window.WB_INCOME || [])[w.inc] || '',
+        featured: !!c, issues: c ? c.issues : []
+      };
+    });
+    (window.COUNTRIES || []).forEach(function (c) {
+      if (!list.some(function (x) { return x.code === c.code; })) {
+        list.push({ code: c.code, ar: c.ar, en: c.en, pop: c.pop, gdp: c.gdp, gdppc: Math.round(c.gdp / c.pop),
+          infl: c.infl, unemp: c.unemp, milPct: 0, debt: 0, region: '', income: '', featured: true, issues: c.issues });
+      }
+    });
+    window.__all = list;
+    return list;
+  }
+
+  function countryRow(c) {
+    var flag = HAS_FLAG[c.code]
+      ? '<img class="flag" src="flags/' + c.code.toLowerCase() + '.png" alt="" loading="lazy">'
+      : '<span class="flagnone">' + c.code + '</span>';
     return '<button class="ccard" data-act="start" data-code="' + c.code + '">' +
-      '<span class="flagwrap"><img class="flag" src="flags/' + c.code.toLowerCase() + '.png" alt="" loading="lazy">' +
-        '<svg class="cmap" viewBox="0 0 100 ' + ((window.MAPS[c.code] || {}).h || 60) + '" preserveAspectRatio="xMidYMid meet"><path d="' +
-        ((window.MAPS[c.code] || {}).d || '') + '"/></svg></span>' +
+      '<span class="flagwrap">' + flag +
+        ((window.MAPS[c.code]) ? '<svg class="cmap" viewBox="0 0 100 ' + window.MAPS[c.code].h + '" preserveAspectRatio="xMidYMid meet"><path d="' + window.MAPS[c.code].d + '"/></svg>' : '') +
+      '</span>' +
       '<span class="cinfo"><b>' + c.ar + '</b>' +
         '<span class="cmeta">' + fmtN(c.pop) + ' نسمة · ' + fmtN(c.gdp) + ' دولار</span>' +
-        '<span class="cissues">' + c.issues.slice(0, 2).join(' · ') + '</span></span>' +
+        '<span class="cissues">' + (c.featured && c.issues.length ? c.issues.slice(0, 2).join(' · ') : (c.region || '') + (c.income ? ' · ' + c.income : '')) + '</span></span>' +
       ic('chevron') + '</button>';
   }
 
+  function countryList() {
+    var list = allCountries();
+    var q = selQuery.trim().toLowerCase();
+    if (q) {
+      var hits = list.filter(function (c) {
+        return c.ar.toLowerCase().indexOf(q) !== -1 || c.en.toLowerCase().indexOf(q) !== -1 || c.code.toLowerCase() === q;
+      }).slice(0, 30);
+      return '<div class="cgrid">' + (hits.length ? hits.map(countryRow).join('') : '<div class="nores">مفيش بلد بالاسم ده</div>') + '</div>';
+    }
+    var featured = list.filter(function (c) { return c.featured; });
+    var regions = {};
+    list.forEach(function (c) {
+      if (c.featured) return;
+      var r = c.region || 'دول تانية';
+      (regions[r] = regions[r] || []).push(c);
+    });
+    var out = '<div class="secttl">مختارة بعناية</div><div class="cgrid">' + featured.map(countryRow).join('') + '</div>';
+    Object.keys(regions).forEach(function (r) {
+      var open = !!selOpen[r];
+      out += '<button class="rhead" data-act="region" data-region="' + r + '">' +
+        '<span>' + r + '</span><span class="rcount">' + regions[r].length + '</span>' +
+        '<svg viewBox="0 0 18 18" class="' + (open ? 'rot' : '') + '"><path d="M4.5 7l4.5 4.5L13.5 7"/></svg></button>';
+      if (open) out += '<div class="cgrid tight">' + regions[r].map(countryRow).join('') + '</div>';
+    });
+    return out;
+  }
+
   function select() {
-    var list = window.COUNTRIES || [];
-    var shortList = list.filter(function (c) { return c.short; });
-    var rest = list.filter(function (c) { return !c.short; });
+    var list = allCountries();
+    var saved = loadSave();
     return '<div class="screen sel">' +
       '<div class="topbar" style="padding-bottom:4px"><div class="brand"><span class="crest">' + ic('crest') + '</span>' +
         '<div class="brand-txt"><b>حكم البلدان</b><i>لعبة قرارات</i></div></div>' +
         '<button class="icon-btn" data-act="rules" aria-label="قواعد">' + ic('book') + '</button></div>' +
       '<div class="selhead"><h1>اختار البلد</h1>' +
         '<p>هتحكم بلد حقيقية بأرقامها الحقيقية: سكان، اقتصاد، تضخم، جيش، ومشاكلها اللي على الأرض.</p></div>' +
-      (loadSave() ? '<button class="btn btn-secondary" data-act="resume" style="margin:0 var(--gut) 12px">كمّل حكمك في ' + N.country(loadSave().country).ar + ' — يوم ' + loadSave().day + ic('arrow') + '</button>' : '') +
-      '<div class="cgrid">' + shortList.map(function (c) { return countryCard(c); }).join('') + '</div>' +
-      '<div class="selmore" id="moreWrap">' + rest.map(function (c) { return countryCard(c); }).join('') + '</div>' +
-      '<button class="btn btn-quiet" data-act="more" style="margin:0 var(--gut)">كل الدول (' + list.length + ')' + ic('chevron') + '</button>' +
+      (saved ? '<button class="btn btn-secondary" data-act="resume" style="margin:0 var(--gut) 12px">كمّل حكمك في ' + N.country(saved.country).ar + ' — يوم ' + saved.day + ic('arrow') + '</button>' : '') +
+      '<div class="searchwrap"><input id="q" class="search" type="search" placeholder="دوّر على بلد… (' + list.length + ' بلد)" autocomplete="off">' +
+        '<span class="scount">' + list.length + '</span></div>' +
+      '<div id="clist">' + countryList() + '</div>' +
       '<p class="fine">الأرقام من بيانات البنك الدولي (آخر سنة متاحة). اللعبة تقديرية، والقرارات مش منسوبة لأي شخص حقيقي.</p>' +
       '</div>';
   }
@@ -435,6 +490,14 @@
     render();
   }
 
+  app.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'q') {
+      selQuery = e.target.value;
+      var cl = document.getElementById('clist');
+      if (cl) cl.innerHTML = countryList();
+    }
+  });
+
   app.addEventListener('click', function (e) {
     var btn = e.target.closest('[data-act]'); if (!btn) return;
     var act = btn.getAttribute('data-act');
@@ -442,7 +505,10 @@
     else if (act === 'next' || act === 'next2' || act === 'afterElection') next();
     else if (act === 'new') { S = null; clearSave(); render(); }
     else if (act === 'start') startNew(btn.getAttribute('data-code'));
-    else if (act === 'more') { var m = document.getElementById('moreWrap'); m.classList.toggle('open'); }
+    else if (act === 'region') {
+      var r = btn.getAttribute('data-region'); selOpen[r] = !selOpen[r];
+      var cl = document.getElementById('clist'); if (cl) cl.innerHTML = countryList();
+    }
     else if (act === 'resume') { S = loadSave(); if (!S) { render(); return; } prevStats = null; render(); }
     else if (act === 'history') historySheet();
     else if (act === 'rules') rulesSheet();
