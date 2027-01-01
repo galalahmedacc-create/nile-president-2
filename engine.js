@@ -83,21 +83,17 @@
   }
 
   function pool(st) {
-    /* قرار (ب): الحزمة هي المصدر الوحيد لكل بلد. DECISIONS القديمة مؤرشفة.
-       البلد اللي مالهاش حزمة بياخد كروت مولّدة. */
+    /* دمج بالـid: كروت الحزمة + الكروت اليدوية، من غير تكرار ومن غير إسقاط. */
     var extra = (root.COUNTRY_CARDS && root.COUNTRY_CARDS[st.country]) || [];
-    if (extra.length) return extra;
+    var seen = {};
+    extra.forEach(function (c) { seen[c.id] = 1; });
+    var base = (root.DECISIONS || []).filter(function (c) {
+      if (seen[c.id]) return false;
+      return !c.c || c.c === st.country;
+    });
+    if (extra.length || base.length) return base.concat(extra);
     if (root.genCards) return root.genCards(country(st.country)) || [];
-    return (root.DECISIONS || []).filter(function (c) { return !c.c; });
-  }
-  function weightedIds(st) {
-    var p = pool(st), out = [];
-    var cc = root.COUNTRY_CARDS && root.COUNTRY_CARDS[st.country];
-    for (var i = 0; i < p.length; i++) {
-      var w = (cc && cc.indexOf(p[i]) !== -1) ? 3 : 1;
-      for (var j = 0; j < w; j++) out.push(p[i].id);
-    }
-    return out;
+    return [];
   }
   function ensurePlayable(card) {
     if (!card || !card.opts || !card.opts.length || card._nf) return card;
@@ -542,7 +538,9 @@
     st.negDays = (st.m < 0) ? (st.negDays || 0) + 1 : 0;
     if (st.negDays >= 3) {
       if ((st.bankruptcies || 0) >= 1) { st.over = { reason: 'money', day: st.day, term: st.term }; st.phase = 'over'; return; }
-      st.bankObj = bankruptCard(st); root.__bankCard = st.bankObj; st.bankCard = true; st.cur = '__bankrupt'; st.day += 1; st.phase = 'decision'; return;
+      /* كارت الإفلاس قرار مش يوم: مالوش يزوّد التقويم */
+      st.bankObj = bankruptCard(st); root.__bankCard = st.bankObj; st.bankCard = true;
+      st.bankruptcies = (st.bankruptcies || 0) + 1; st.cur = '__bankrupt'; st.phase = 'decision'; return;
     }
     if (st.day % TERM_DAYS === 0) { runElection(st); }
     else { st.day += 1; st.cur = drawCard(st); st.phase = 'decision'; }
@@ -604,7 +602,7 @@
   }
 
   root.NILE = {
-    VERSION: 'v21.15',
+    VERSION: 'v21.16',
     TERM_DAYS: TERM_DAYS, TERMS: TERMS, KEYS: KEYS, NAMES: NAMES, NEEDS: NEEDS, ADVISORS: ADVISORS,
     newGame: newGame, drawCard: drawCard, choose: choose, chooseEvent: chooseEvent, advance: advance,
     runElection: runElection, continueFromOutcome: continueFromOutcome, continueFromEvent: continueFromEvent,

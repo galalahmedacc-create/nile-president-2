@@ -59,7 +59,10 @@
         if (!st.later) st.later = [];
         if (!st.adv) st.adv = {};
         if (typeof st.m0 !== 'number') st.m0 = Math.max(12, Math.round((st.m || 100) / 1.05));
-        if (!st.series) st.series = [{ d: 1, p: Math.round(st.p), e: Math.round(st.e), m: Math.round(st.m) }];
+        if (!st.series) {
+          st.series = [{ d: 1, p: Math.round(st.p), e: Math.round(st.e), m: Math.round(st.m) }];
+          st.seriesBackfilled = true;   /* النقطة دي مش يوم 1 حقيقي — متتعرضش كمقارنة */
+        }
         st.migrated = true;
       }
       return st;
