@@ -248,11 +248,12 @@
     else if (st.r <= 0) r = 'reputation';
     else if (st.m <= -120) r = 'money';
     if (!r) return null;
-    if (!st.mercy && st.day > 2) {
+    if (!st.mercyUsed && !st.mercy && st.day > 2) {
       var key = REASON_KEY[r] || 'm';
       var gain = 22;
       if (key === 'm') { st.m = Math.max(st.m, 10); }
       else { st[key] = clamp(st[key] + gain, 0, 100); }
+      st.mercyUsed = true;
       st.mercy = { reason: r, key: key, name: NAMES[key], gain: key === 'm' ? 0 : gain, m: key === 'm' };
       st.headline = 'الحكم كان قريب يقع... ووقف تاني.';
       return null;
@@ -313,7 +314,7 @@
     if (opt.proj && typeof opt.proj === 'object') {
       return { title: opt.proj.title || card.title, days: opt.proj.days || 4, left: opt.proj.days || 4, e: opt.proj.e || { e: 4, p: 2 } };
     }
-    if (opt.e && typeof opt.e.m === 'number' && opt.e.m <= -14) {
+    if (opt.e && typeof opt.e.m === 'number' && opt.e.m <= -10) {
       return { title: card.title, days: 4, left: 4, e: { e: 3, p: 2, m: Math.round(opt.e.m * -0.15) } };
     }
     return null;
@@ -326,12 +327,19 @@
     if (!opt || optionLocked(st, opt)) return null;
     applyEffects(st, opt.e);
     if (opt.id) scheduleChains(st, opt.id);
+    if (!opt.later && opt.e && typeof opt.e.m === 'number' && opt.e.m <= -12) {
+      if (!st.later) st.later = [];
+      st.later.push({ day: st.day + 4, e: { e: -2, p: -1 }, title: card.title });
+    }
     if (opt.later && typeof opt.later.e === 'object') {
       if (!st.later) st.later = [];
       st.later.push({ day: st.day + (opt.later.in || 3), e: opt.later.e, title: card.title });
     }
     var proj = projectFor(card, opt);
-    if (proj) st.proj = proj;
+    if (proj) {
+      if (st.proj) { if (!st.projQueue) st.projQueue = []; st.projQueue.push(proj); }
+      else st.proj = proj;
+    }
     st.advice = advisorFor(st, opt);
     if (opt.f) {
       if (!st.flags) st.flags = [];
@@ -410,12 +418,12 @@
         applyEffects(st, st.proj.e);
         st.projDone = { title: st.proj.title, deltas: deltaList(st.proj.e) };
         st.headline = 'خلصت: ' + st.proj.title;
-        st.proj = null;
+        st.proj = (st.projQueue && st.projQueue.length) ? st.projQueue.shift() : null;
       }
     }
     if (st.later && st.later.length) {
       var due = [], keep = [];
-      st.later.forEach(function (x) { (x.day <= st.day ? due : keep).push(x); });
+      st.later.forEach(function (x) { (x.day <= st.day + 1 ? due : keep).push(x); });
       st.later = keep;
       due.forEach(function (x) { applyEffects(st, x.e); });
       if (due.length) {
