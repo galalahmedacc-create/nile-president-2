@@ -533,6 +533,10 @@
     }
     if (S.phase === 'over') sfx(S.over && S.over.reason === 'win' ? 'win' : 'bad');
     animateStats();
+    setTimeout(function () {
+      var sc = app.querySelector('.screen');
+      if (sc) sc.style.animation = 'none';
+    }, 340);
     window.scrollTo({ top: 0, behavior: 'smooth' });
     save();
   }
