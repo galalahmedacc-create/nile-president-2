@@ -1,4 +1,4 @@
-/* جمهورية النيل — الواجهة */
+/* الجمهورية — الواجهة */
 (function () {
   'use strict';
   var N = window.NILE;
