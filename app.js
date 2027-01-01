@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.NILE;
-  var SAVE = 'nile.president.v4';
+  var SAVE = 'nile.president.v2';
   var SOUND_KEY = 'nile.sound.v1';
   var app = document.getElementById('app');
   var sheet = document.getElementById('sheet');
@@ -132,7 +132,7 @@
     ];
     if (c.cur) bits.push(['العملة', c.cur]);
     return '<div class="realfigs">' + bits.map(function (b) {
-      return '<span><i>' + b[0] + '</i><b>' + b[1] + '</b></span>';
+      return '<span><i>' + b[0] + '</i><b><bdi dir="ltr">' + b[1] + '</bdi></b></span>';
     }).join('') + '</div>';
   }
 
@@ -233,7 +233,7 @@
     return '<button class="ccard" data-act="ask" data-code="' + c.code + '">' +
       '<span class="flagwrap">' + flag + map + '</span>' +
       '<span class="cinfo"><b>' + c.ar + '</b>' +
-        '<span class="cmeta">' + fmtN(c.pop) + ' نسمة · ' + fmtN(c.gdp) + ' دولار</span>' +
+        '<span class="cmeta"><bdi dir="ltr">' + fmtN(c.pop) + '</bdi> نسمة · <bdi dir="ltr">' + fmtN(c.gdp) + '</bdi> دولار</span>' +
         '<span class="cissues">' + (c.featured && c.issues && c.issues.length ? c.issues.slice(0, 2).join(' · ') : (c.region || '') + (c.income ? ' · ' + c.income : '')) + '</span></span>' +
       ic('chevron') + '</button>';
   }
@@ -286,7 +286,7 @@
       '<div class="searchwrap"><input id="q" class="search" type="search" placeholder="دوّر على بلد — ' + list.length + ' بلد" autocomplete="off" value="' + selQuery.replace(/"/g, '&quot;') + '">' +
         '</div>' +
       '<div id="clist">' + countryList() + '</div>' +
-      '<p class="fine">الأرقام من بيانات البنك الدولي (آخر سنة متاحة). اللعبة تقديرية، والقرارات مش منسوبة لأي شخص حقيقي.</p>' +
+      '<p class="fine">الأرقام من بيانات البنك الدولي (آخر سنة متاحة). اللعبة تقديرية، والقرارات مش منسوبة لأي شخص حقيقي.<br><span class="ver">' + (N.VERSION || '') + ' · ' + list.length + ' بلد · ' + (window.DECISIONS || []).length + ' قرار</span></p>' +
       '</div>';
   }
 
