@@ -51,8 +51,18 @@
     try {
       var raw = localStorage.getItem(SAVE); if (!raw) return null;
       var o = JSON.parse(raw);
-      if (!o || !o.st || o.st.v !== 4 || o.st.phase === 'over') return null;
-      return o.st;
+      if (!o || !o.st || o.st.phase === 'over') return null;
+      var st = o.st;
+      if (st.v !== 4) {
+        st.v = 4;
+        if (!st.termSeen) st.termSeen = [];
+        if (!st.later) st.later = [];
+        if (!st.adv) st.adv = {};
+        if (typeof st.m0 !== 'number') st.m0 = Math.max(12, Math.round((st.m || 100) / 1.05));
+        if (!st.series) st.series = [{ d: 1, p: Math.round(st.p), e: Math.round(st.e), m: Math.round(st.m) }];
+        st.migrated = true;
+      }
+      return st;
     } catch (e) { return null; }
   }
   function clearSave() { try { localStorage.removeItem(SAVE); } catch (e) {} }
@@ -117,8 +127,8 @@
       ['p', 'e', 's', 'a', 'r'].map(statCell).join('') +
       '<div class="cell treasury' + (S.m < 0 ? ' neg' : '') + '">' +
         '<div class="ctop"><span class="cn" style="color:var(--gold2)">' + ic('treasury') + 'الخزينة</span>' +
-        '<span class="cv" data-num="m">' + mv + '<small>«مليار» (زي الثابتة)</small></span></div>' +
-        '<div class="cst">' + (S.m < 0 ? 'في العجز — القرارات الغالية مقفولة' : 'دخل يومي ' + N.income(S) + ' «مليار» (زي الثابتة)') + '</div>' +
+        '<span class="cv" data-num="m">' + mv + '<small>مليار $</small></span></div>' +
+        '<div class="cst">' + (S.m < 0 ? 'في العجز — القرارات الغالية مقفولة' : 'دخل يومي ' + N.income(S) + ' مليار $') + '</div>' +
       '</div></div>';
   }
 
@@ -179,7 +189,7 @@
     if (!list || !list.length) return '';
     return '<div class="deltas">' + list.map(function (d) {
       var up = d.v > 0;
-      var val = d.k === 'm' ? (Math.abs(d.v) + '<small>«مليار» (زي الثابتة)</small>') : (Math.abs(d.v) + '<small>%</small>');
+      var val = d.k === 'm' ? (Math.abs(d.v) + '<small>مليار $</small>') : (Math.abs(d.v) + '<small>%</small>');
       return '<div class="d"><span class="n" style="color:' + (d.k === 'm' ? 'var(--gold)' : statColor(d.k)) + '">' +
         ic(d.k === 'm' ? 'treasury' : d.k) + d.name + '</span>' +
         '<span class="v ' + (up ? 'up' : 'dn') + '" dir="ltr">' + (up ? '+' : '−') + val + '</span></div>';
@@ -279,7 +289,7 @@
       '<div class="hero">' +
         '<div class="heroimg" style="background-image:url(art/hero-title.webp)"></div>' +
         '<div class="herotext"><h1>اختار البلد</h1>' +
-        '<p>سيبة زي ما هو</p></div>' +
+        '<p>هتحكم بلد حقيقية بأرقامها الحقيقية: سكان، اقتصاد، تضخم، جيش، ومشاكلها اللي على الأرض.</p></div>' +
       '</div>' +
       '<div id="worldmap" class="worldmap"></div>' +
       (saved ? '<div class="resumewrap"><button class="btn btn-secondary" data-act="resume">كمّل حكمك في ' + N.country(saved.country).ar + ' — يوم ' + saved.day + ic('arrow') + '</button></div>' : '') +
@@ -296,7 +306,7 @@
   function optionBtn(o, i, act, hideIdx, locked) {
     var need = N.needOf(o);
     var tail;
-    if (locked) tail = '<span class="needline">' + ic('treasury') + 'محتاج ' + need + ' «مليار» (زي الثابتة) في الخزينة</span>';
+    if (locked) tail = '<span class="needline">' + ic('treasury') + 'محتاج ' + need + ' مليار $ في الخزينة</span>';
     else if (i === hideIdx) tail = '<span class="h"><span class="hint unk">الأثر مش واضح</span></span>';
     else tail = hintHtml(o);
     return '<button class="opt' + (locked ? ' locked' : '') + '" data-act="' + act + '" data-i="' + i + '"' + (locked ? ' disabled' : '') + '>' +
@@ -308,9 +318,24 @@
   }
 
   function decision() {
-    var card = N.findCard(S.cur); if (!card) return '';
+    var card = N.findCard(S.cur);
+    if (!card) {
+      for (var tries = 0; tries < 6 && !card; tries++) { S.cur = N.drawCard(S); card = N.findCard(S.cur); }
+      if (!card) { S.cur = null; }
+    }
+    if (!card) {
+      return '<div class="screen game">' + topbar(false) + '<div class="gleft">' + hud() +
+        '<div class="result"><div class="rhead"><div class="rlabel">استرجاع</div><h2>اليوم ده مش لاقي ملف</h2></div>' +
+        '<div class="rtext">حصلت مشكلة في تحميل القرار. اضغط تحت وكمّل من غير ما تخسر حكمك.</div></div></div>' +
+        '<div class="gright">' + actions('<button class="btn btn-primary" data-act="bail">كمّل اليوم' + ic('arrow') + '</button>') + '</div></div>';
+    }
     var hideIdx = hideIdxFor(card);
-    var opts = card.opts.map(function (o, i) { return optionBtn(o, i, 'pick', hideIdx, N.optionLocked(S, o)); }).join('');
+    var locks = N.lockMask ? N.lockMask(S, card) : card.opts.map(function (o) { return N.optionLocked(S, o); });
+    var allLocked = false;
+    var opts = card.opts.map(function (o, i) { return optionBtn(o, i, 'pick', hideIdx, locks[i]); }).join('');
+    if (allLocked) opts += '<button class="opt bailout" data-act="bail" data-i="0"><span class="kbd">0</span>' +
+      '<span class="t"><span>اسحب القرار وكمّل اليوم</span>' + ic('chevron') + '</span>' +
+      '<span class="h"><span class="hint dn">الشعب −2%</span></span></button>';
     return '<div class="screen game">' + topbar(true) +
       '<div class="gleft">' + hud() + realFacts() + ticker() +
         '<div class="card">' +
@@ -451,7 +476,7 @@
         var numEl = app.querySelector('[data-num="' + key + '"]');
         var barEl = app.querySelector('.bar>span[data-k="' + key + '"]');
         if (numEl) {
-          if (key === 'm') numEl.innerHTML = Math.round(val) + '<small>«مليار» (زي الثابتة)</small>';
+          if (key === 'm') numEl.innerHTML = Math.round(val) + '<small>مليار $</small>';
           else numEl.innerHTML = Math.round(val) + '<small>%</small>';
         }
         if (barEl && key !== 'm') barEl.style.width = Math.max(0, Math.min(100, val)) + '%';
@@ -463,6 +488,7 @@
   }
 
   function render() {
+    if (S && window.genCards) { try { window.genCards(N.country(S.country)); } catch (e) {} }
     if (!S) {
       app.innerHTML = select(); prevStats = null; loadWorld();
       var sv = loadSave(); if (sv) setTimeout(function () { flyTo(sv.country); }, 120);
@@ -577,7 +603,7 @@
     if (!S || !S.series) { toast('لسه مفيش بيانات كفاية'); return; }
     var body = spark('p', '#58A57E', 'الشعب', '%') +
       spark('e', '#6E93C9', 'الاقتصاد', '%') +
-      spark('m', '#C6A15B', 'الخزينة', ' «مليار» (زي الثابتة)');
+      spark('m', '#C6A15B', 'الخزينة', ' مليار $');
     openSheet('<h3>الأداء خلال الفترة</h3>' + body +
       '<p style="margin-top:10px;font-size:10.5px;color:var(--faint)">الخط بيبدأ من يوم 1 لحد النهاردة. الأرقام بتتحسب بعد كل يوم.</p>' +
       '<button class="btn btn-quiet" data-act="closeSheet">اقفل</button>');
@@ -651,6 +677,16 @@
     sfx('tap');
     render();
   }
+  function bail() {
+    if (!S || S.phase !== 'decision') return;
+    snapshot();
+    S.p = Math.max(0, S.p - 2);
+    S.history.push({ day: S.day, term: S.term, title: 'قرار مسحوب', choice: 'اليوم عدّى من غير قرار', deltas: [{ k: 'p', v: -2, name: 'الشعب' }] });
+    S.headline = 'سحبت القرار — الشارع حس إنك بتأجل.';
+    S.lastResult = { title: 'اليوم عدّى', text: 'القرار اتأجل، والملف فضل مفتوح. الشارع خد باله.', deltas: [{ k: 'p', v: -2, name: 'الشعب' }], why: 'الملفات المؤجلة بترجع تاني.' };
+    if (N.checkEnd(S)) { S.phase = S.mercy ? 'mercy' : 'over'; } else { S.phase = 'outcome'; }
+    render();
+  }
   function pickEvent(i) {
     if (!S || S.phase !== 'event') return;
     snapshot();
@@ -702,6 +738,7 @@
     else if (act === 'next' || act === 'next2' || act === 'afterElection' || act === 'afterMercy') next();
     else if (act === 'new') { S = null; clearSave(); render(); }
     else if (act === 'ask') confirmSheet(btn.getAttribute('data-code'));
+    else if (act === 'bail') bail();
     else if (act === 'start') startNew(btn.getAttribute('data-code'));
     else if (act === 'region') {
       var rg = btn.getAttribute('data-region'); selOpen[rg] = !selOpen[rg];
