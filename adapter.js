@@ -17,9 +17,9 @@
   }
   function card(d) {
     return {
-      id: d.id, who: d.who || 'مجلس الوزراء', tag: d.tag || 'قرار',
+      id: d.id, who: String(d.who || 'مجلس الوزراء').replace(/[\s—–-]+$/, ''), tag: d.tag || 'قرار',
       title: d.title || '', body: d.situation || d.body || '',
-      c: d.country || undefined, crisis: !!d.crisis,
+      c: d.country || 'EG', crisis: !!d.crisis,
       opts: (d.choices || d.opts || []).map(opt)
     };
   }
@@ -36,7 +36,7 @@
 
     var events = (pack.events || []).map(function (e) {
       return {
-        id: e.id, k: 'news', h: e.title || '',
+        id: e.id, k: 'news', h: e.title || '', c: e.country || 'EG',
         t: (e.report ? e.report + ' ' : '') + (e.text || ''),
         report: e.report || '',
         opts: (e.choices || []).map(opt)
