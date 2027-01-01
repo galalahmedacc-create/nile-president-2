@@ -394,9 +394,9 @@
   }
 
   function decision() {
-    var card = N.findCard(S.cur);
+    var card = N.findCard(S.cur, S);
     if (!card) {
-      for (var tries = 0; tries < 6 && !card; tries++) { S.cur = N.drawCard(S); card = N.findCard(S.cur); }
+      for (var tries = 0; tries < 6 && !card; tries++) { S.cur = N.drawCard(S); card = N.findCard(S.cur, S); }
       if (!card) { S.cur = null; }
     }
     if (!card) {
@@ -973,7 +973,7 @@
         if (evo && evo[parseInt(e.key, 10) - 1]) { e.preventDefault(); pickEvent(parseInt(e.key, 10) - 1); }
         return;
       }
-      var idx = parseInt(e.key, 10) - 1, card = N.findCard(S.cur);
+      var idx = parseInt(e.key, 10) - 1, card = N.findCard(S.cur, S);
       if (card && card.opts[idx]) { e.preventDefault(); pick(idx); }
     } else if ((S.phase === 'outcome' || S.phase === 'eventResult' || S.phase === 'election' || S.phase === 'mercy') && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault(); next();
