@@ -153,7 +153,7 @@
       flags: [], seen: [], termSeen: [], forced: [],
       proj: null, projDone: null, laterDone: null, advice: null, adv: {},
       election: null, history: [], bias: countryBias(c.code), needAdj: countryNeedAdj(c.code), dmg: countryDmg(c.code),
-      free: 0, negDays: 0, bankruptcies: 0, spendSum: 0, spendN: 0, bankCard: false,
+      free: 0, famHist: [], famTerm: {}, negDays: 0, bankruptcies: 0, spendSum: 0, spendN: 0, bankCard: false,
       series: [{ d: 1, p: Math.round(s0.p), e: Math.round(s0.e), m: s0.m }],
       headline: 'بدأت فترتك الأولى في ' + c.ar + '. البلد مستنية أول قرار.'
     };
@@ -224,7 +224,15 @@
       if (!cand) continue;
       var mask = lockMask(st, cand);
       if (mask.every(Boolean)) continue;
+      /* شرط العائلات: ممنوع كارت من نفس العائلة في آخر ٣ سحبات (general = wildcard) */
+      var fam = (cand.family && cand.family !== 'general') ? cand.family : null;
+      var fh = st.famHist || [];
+      if (fam && fh.length >= 1 && fh.slice(-3).indexOf(fam) !== -1 && st.deck.length > 3) { st.deck.push(did); continue; }
+      /* سقف ١١ كارت لعائلة واحدة في الجولة */
+      if (fam && (st.famTerm || {})[fam] >= 11 && st.deck.length > 3) { st.deck.push(did); continue; }
       markSeen(st, did);
+      st.famHist = fh; fh.push(fam || 'general'); if (fh.length > 6) fh.shift();
+      if (fam) { st.famTerm = st.famTerm || {}; st.famTerm[fam] = (st.famTerm[fam] || 0) + 1; }
       return did;
     }
     var fresh2 = pool(st).filter(function (c) { return (st.termSeen || []).indexOf(c.id) === -1 && !lockMask(st, c).every(Boolean); });
@@ -553,8 +561,6 @@
       } else { st.cur = drawCard(st); }
       st.phase = 'decision';
     }
-    if (st.day % TERM_DAYS === 0) { runElection(st); }
-    else { st.day += 1; st.cur = drawCard(st); st.phase = 'decision'; }
   }
 
   function runElection(st) {
@@ -597,7 +603,7 @@
       st.over = { reason: 'win', day: st.day, term: st.term, votes: st.election.votes, need: st.election.need };
       st.phase = 'over'; return;
     }
-    st.term += 1; st.day += 1; st.p = clamp(st.p + 3, 0, 100); st.election = null; st.termSeen = [];
+    st.term += 1; st.day += 1; st.p = clamp(st.p + 3, 0, 100); st.election = null; st.termSeen = []; st.famTerm = {};
     st.cur = drawCard(st); st.phase = 'decision';
   }
 
@@ -613,7 +619,7 @@
   }
 
   root.NILE = {
-    VERSION: 'v21.19',
+    VERSION: 'v21.21',
     TERM_DAYS: TERM_DAYS, TERMS: TERMS, KEYS: KEYS, NAMES: NAMES, NEEDS: NEEDS, ADVISORS: ADVISORS,
     newGame: newGame, drawCard: drawCard, choose: choose, chooseEvent: chooseEvent, advance: advance,
     runElection: runElection, continueFromOutcome: continueFromOutcome, continueFromEvent: continueFromEvent,

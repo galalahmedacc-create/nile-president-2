@@ -1,8 +1,9 @@
 /* مولّد قرارات لأي بلد في العالم — 44 قالب بحسب المنطقة ومستوى الدخل */
 (function () {
   var T = [];
+  var FAM = {"fuel": "energy", "debt": "fiscal", "infl": "fiscal", "jobs": "labor", "water": "water", "infra": "infra", "tax": "fiscal", "health": "health", "edu": "education", "security": "security", "agri": "agriculture", "industry": "industry", "refugees": "migration", "tourism": "culture", "power": "energy", "wages": "labor", "pensions": "labor", "housing": "housing", "telecom": "industry", "corrupt": "governance", "judge": "governance", "press": "culture", "protest": "social", "trade": "foreign", "reserve": "fiscal", "port": "infra", "mine": "industry", "food": "agriculture", "drought": "water", "flood": "water", "virus": "health", "sport": "culture", "diaspora": "migration", "sme": "industry", "civil": "general", "waste": "industry", "traffic": "infra", "armdeal": "defense", "unvote": "general", "border": "security", "oil": "energy", "dam": "water", "aging": "health", "youth": "social", "curriculum": "education", "police": "security", "heritage": "culture", "aid": "foreign"};
   function c(id, who, tag, title, body, opts) {
-    T.push({ id: id, who: who, tag: tag, title: title, body: body, opts: opts.map(function (o) {
+    T.push({ id: id, who: who, tag: tag, title: title, body: body, family: (FAM[id] || 'general'), opts: opts.map(function (o) {
       var x = { t: o[0], e: o[1], out: o[2] };
       if (o[3]) { if (o[3].need) x.need = o[3].need; if (o[3].proj) x.proj = o[3].proj; if (o[3].later) x.later = o[3].later; }
       return x;

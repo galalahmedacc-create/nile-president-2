@@ -413,8 +413,8 @@
     return '<div class="screen game">' + topbar(true) +
       '<div class="gleft">' + hud() + realFacts() + ticker() +
         '<div class="card">' +
-          '<div class="eyebrow"><span class="who">' + cleanWho(card.who) + '</span><span class="tag">' + card.tag + '</span></div>' +
-          '<h2>' + card.title + '</h2><div class="body">' + card.body + '</div>' +
+          '<div class="eyebrow"><span class="who">' + cleanWho(card.who) + '</span><span class="tag">' + (card.tag || 'قرار') + '</span></div>' +
+          '<h2>' + (card.title || '') + '</h2><div class="body">' + (card.body || '') + '</div>' +
         '</div>' + projBar() +
       '</div>' +
       '<div class="gright"><div class="opts">' + opts + '</div>' +

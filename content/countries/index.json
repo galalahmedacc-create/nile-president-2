@@ -1,0 +1,168 @@
+{
+ "packVersion": "v11",
+ "countries": [
+  {
+   "code": "ARE",
+   "file": "content/ARE.js",
+   "cards": 26,
+   "tier": "full"
+  },
+  {
+   "code": "ARG",
+   "file": "content/ARG.js",
+   "cards": 19,
+   "tier": "full"
+  },
+  {
+   "code": "BRA",
+   "file": "content/BRA.js",
+   "cards": 27,
+   "tier": "full"
+  },
+  {
+   "code": "CHN",
+   "file": "content/CHN.js",
+   "cards": 17,
+   "tier": "full"
+  },
+  {
+   "code": "DEU",
+   "file": "content/DEU.js",
+   "cards": 22,
+   "tier": "full"
+  },
+  {
+   "code": "DZA",
+   "file": "content/DZA.js",
+   "cards": 26,
+   "tier": "full"
+  },
+  {
+   "code": "EGY",
+   "file": "content/EGY.js",
+   "cards": 180,
+   "tier": "full"
+  },
+  {
+   "code": "FRA",
+   "file": "content/FRA.js",
+   "cards": 21,
+   "tier": "full"
+  },
+  {
+   "code": "GBR",
+   "file": "content/GBR.js",
+   "cards": 23,
+   "tier": "full"
+  },
+  {
+   "code": "GRC",
+   "file": "content/GRC.js",
+   "cards": 23,
+   "tier": "full"
+  },
+  {
+   "code": "IDN",
+   "file": "content/IDN.js",
+   "cards": 23,
+   "tier": "full"
+  },
+  {
+   "code": "IND",
+   "file": "content/IND.js",
+   "cards": 27,
+   "tier": "full"
+  },
+  {
+   "code": "IRQ",
+   "file": "content/IRQ.js",
+   "cards": 25,
+   "tier": "full"
+  },
+  {
+   "code": "JOR",
+   "file": "content/JOR.js",
+   "cards": 26,
+   "tier": "full"
+  },
+  {
+   "code": "JPN",
+   "file": "content/JPN.js",
+   "cards": 18,
+   "tier": "full"
+  },
+  {
+   "code": "KOR",
+   "file": "content/KOR.js",
+   "cards": 24,
+   "tier": "full"
+  },
+  {
+   "code": "KWT",
+   "file": "content/KWT.js",
+   "cards": 27,
+   "tier": "full"
+  },
+  {
+   "code": "MAR",
+   "file": "content/MAR.js",
+   "cards": 25,
+   "tier": "full"
+  },
+  {
+   "code": "MEX",
+   "file": "content/MEX.js",
+   "cards": 26,
+   "tier": "full"
+  },
+  {
+   "code": "NGA",
+   "file": "content/NGA.js",
+   "cards": 25,
+   "tier": "full"
+  },
+  {
+   "code": "PAK",
+   "file": "content/PAK.js",
+   "cards": 26,
+   "tier": "full"
+  },
+  {
+   "code": "QAT",
+   "file": "content/QAT.js",
+   "cards": 25,
+   "tier": "full"
+  },
+  {
+   "code": "SAU",
+   "file": "content/SAU.js",
+   "cards": 26,
+   "tier": "full"
+  },
+  {
+   "code": "TUN",
+   "file": "content/TUN.js",
+   "cards": 27,
+   "tier": "full"
+  },
+  {
+   "code": "TUR",
+   "file": "content/TUR.js",
+   "cards": 26,
+   "tier": "full"
+  },
+  {
+   "code": "USA",
+   "file": "content/USA.js",
+   "cards": 24,
+   "tier": "full"
+  },
+  {
+   "code": "ZAF",
+   "file": "content/ZAF.js",
+   "cards": 18,
+   "tier": "full"
+  }
+ ],
+ "note": "البلاد اللي مش في الفهرس بتلعب بقوالب gen.js (tier: template). 48 قالب + 144 فتحة إقليمية في variants داخل pack_v11.json."
+}

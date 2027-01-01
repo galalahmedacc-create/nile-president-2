@@ -1,0 +1,97 @@
+{
+"EGY":{"key":"nile","label":"حصة مصر من مياه النيل","unit":"مليار م³/سنة","start":55.5,"min":40,"max":65,"step":0.5,
+ "direction":"high_is_good","effects":{"low":{"p":-7,"e":-5,"m":-3},"high":{"p":4,"e":4,"m":1}},"event_at":[47,62],
+ "value_year":2026,"source_url":"https://menawaterreview.com/countries/egypt",
+ "source_note":"حصة 55.5 مليار م³ باتفاق 1959 (مراجعة نوفمبر 2026)؛ نصيب الفرد 472 م³/سنة (وزارة الري، سبتمبر 2026).",
+ "rationale":"النطاق 40-65 حوالين الحصة التعاقدية: الجفاف الشديد بينزل الإيراد لنحو 40، والسنين الرطبة بتوصل 62-65."},
+
+"SAU":{"key":"brent","label":"سعر برنت","unit":"دولار/برميل","start":91.35,"min":45,"max":130,"step":0.5,
+ "direction":"high_is_good","effects":{"low":{"p":-3,"e":-5,"m":-7},"high":{"p":1,"e":4,"m":7}},"event_at":[60,110],
+ "value_year":2026,"source_url":"https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=RBRTE&f=W",
+ "source_note":"EIA، متوسط أسبوعي لبرنت (أسبوع 25 ديسمبر 2026) = 91.35 دولار. أدنى أسبوع في 2026 كان 62.18 وأعلى أسبوع 127.43.",
+ "rationale":"النطاق 45-130 مبني على مدى 2026 الفعلي (62-127) بزيادة هامش من تحت."},
+
+"KOR":{"key":"semis","label":"صادرات أشباه الموصلات","unit":"مليار دولار/شهر","start":62.98,"min":20,"max":95,"step":0.5,
+ "direction":"high_is_good","effects":{"low":{"p":-4,"e":-6,"m":-3},"high":{"p":2,"e":6,"m":4}},"event_at":[35,85],
+ "value_year":2026,"source_url":"https://en.yna.co.kr/view/AEN20261201002852320",
+ "source_note":"وزارة التجارة الكورية: 62.98 مليار دولار في نوفمبر 2026 (+259% سنويًا).",
+ "rationale":"النطاق 20-95 حوالين قيمة نوفمبر؛ الحد الأدنى 20 يقابل مستوى 2023، والأعلى 95 سيناريو طفرة."},
+
+"MAR":{"key":"drought","label":"نسبة امتلاء السدود","unit":"%","start":65.43,"min":10,"max":90,"step":1,
+ "direction":"high_is_good","effects":{"low":{"p":-5,"e":-5,"m":-3},"high":{"p":3,"e":4,"m":2}},"event_at":[25,80],
+ "value_year":2026,"source_url":"https://maadialna.ma/sites/default/files/barrages/2026-12-07/ar/etat_global.pdf",
+ "source_note":"وزارة التجهيز والماء: 65.43% في 7 ديسمبر 2026، مقابل 31.10% في نفس الفترة من 2025.",
+ "rationale":"النطاق 10-90: أدنى مستوى مسجل في سنين الجفاف حوالين 10-30، وأعلى مستوى في السنين الرطبة فوق 80."},
+
+"NGA":{"key":"naira","label":"سعر الدولار بالنيرة","unit":"نيرة/دولار","start":1387.1,"min":800,"max":3000,"step":1,
+ "direction":"high_is_bad","effects":{"low":{"p":2,"e":3,"m":3},"high":{"p":-6,"e":-3,"m":-4}},"event_at":[1100,2200],
+ "value_year":2026,"source_url":"https://www.legit.ng/business-economy/economy/1749502-naira-rises-dollar-session-cbn-supplies-fx-reserves-top-51bn/",
+ "source_note":"1,387.11 نيرة للدولار في NFEM، 30 ديسمبر 2026 (بيانات البنك المركزي النيجيري). الاحتياطي فوق 51 مليار دولار.",
+ "rationale":"النطاق 800-3000: 800 هو مستوى ما قبل التعويم 2023، و3000 سيناريو تدهور حاد."},
+
+"TUR":{"key":"lira","label":"سعر الدولار بالليرة","unit":"ليرة/دولار","start":51.6,"min":20,"max":120,"step":0.1,
+ "direction":"high_is_bad","effects":{"low":{"p":2,"e":3,"m":3},"high":{"p":-5,"e":-4,"m":-3}},"event_at":[35,90],
+ "value_year":2026,"source_url":"https://www.tcmb.gov.tr/kurlar/today.xml",
+ "source_note":"سعر البنك المركزي التركي في 31 ديسمبر 2026: 51.5993 ليرة للدولار.",
+ "rationale":"النطاق 20-120 حوالين 51.6؛ الحد الأدنى 20 قريب من مستوى 2021، والأعلى سيناريو تعويم حاد."},
+
+"BRA":{"key":"amazon","label":"إزالة غابات الأمازون","unit":"كم²/سنة","start":5731,"min":3000,"max":14000,"step":50,
+ "direction":"high_is_bad","effects":{"low":{"p":2,"e":2,"m":1},"high":{"p":-4,"e":-5,"m":-4}},"event_at":[4500,11000],
+ "value_year":2025,"source_url":"https://www.gov.br/inpe/pt-br/assuntos/ultimas-noticias/sistema-do-inpe-aponta-5-731-km2-de-desmatamento-na-amazonia-em-2025",
+ "source_note":"PRODES/INPE: 5,731 كم² في 2025، بانخفاض 12.07% عن 2024.",
+ "rationale":"النطاق 3,000-14,000: الأدنى قريب من هدف 2030، والأعلى قريب من مستوى 2021-2022."},
+
+"IND":{"key":"monsoon","label":"أمطار الموسم","unit":"% من المعدل الطويل","start":87,"min":65,"max":120,"step":1,
+ "direction":"high_is_good","effects":{"low":{"p":-6,"e":-5,"m":-4},"high":{"p":3,"e":4,"m":2}},"event_at":[75,110],
+ "value_year":2026,"source_url":"https://www.imdpune.gov.in/seasons_previous/swmonsoon/swmonsoon26/end_of_season_report.pdf",
+ "source_note":"تقرير نهاية موسم 2026 من هيئة الأرصاد الهندية: 87% من المعدل الطويل (موسم ضعيف).",
+ "rationale":"النطاق 65-120: 65 موسم جفاف شديد، و120 موسم فيضانات؛ المعدل الطبيعي 96-104."},
+
+"IDN":{"key":"rupiah","label":"سعر الدولار بالروبية","unit":"روبية/دولار","start":18400,"min":14000,"max":25000,"step":50,
+ "direction":"high_is_bad","effects":{"low":{"p":2,"e":3,"m":2},"high":{"p":-5,"e":-4,"m":-4}},"event_at":[16000,22000],
+ "value_year":2026,"source_url":"https://www.cnbcindonesia.com/market/20261229163216-17-798169/dolar-as-awal-tahun-rp16000-an-kini-rp18400-ini-penyebab-utamanya",
+ "source_note":"18,400 روبية للدولار في نهاية ديسمبر 2026، مقابل 16,000 في بداية السنة.",
+ "rationale":"النطاق 14,000-25,000 حوالين 18,400؛ الحد الأدنى مستوى 2024 والأعلى سيناريو أزمة عملة."},
+
+"ARG":{"key":"inflation","label":"التضخم السنوي","unit":"%","start":31.9,"min":5,"max":300,"step":0.5,
+ "direction":"high_is_bad","effects":{"low":{"p":4,"e":3,"m":2},"high":{"p":-7,"e":-5,"m":-5}},"event_at":[60,150],
+ "value_year":2026,"source_url":"https://www.indec.gob.ar/Nivel4/Tema/3/5/31/0",
+ "source_note":"INDEC: 31.9% سنويًا في نوفمبر 2026 (من 33.1% في أكتوبر).",
+ "rationale":"النطاق 5-300: الأدنى هدف استقرار، والأعلى مستوى 2023-2024 (211%+)."},
+
+"USA":{"key":"fed","label":"سعر الفايدة الأمريكية","unit":"%","start":4.25,"min":0,"max":8,"step":0.25,
+ "direction":"high_is_bad","effects":{"low":{"p":2,"e":3,"m":2},"high":{"p":-4,"e":-5,"m":-6}},"event_at":[2.5,6],
+ "value_year":2026,"source_url":"https://www.federalreserve.gov/monetarypolicy/files/monetary20261209a1.pdf",
+ "source_note":"FOMC 9 ديسمبر 2026: رفع 25 نقطة إلى نطاق 4.00-4.25% (الحد الأعلى 4.25).",
+ "rationale":"النطاق 0-8 يغطي دورة كاملة من 2008 (0%) لـ2023 (5.5%) بزيادة هامش."},
+
+"GBR":{"key":"sterling","label":"سعر الجنيه بالدولار","unit":"دولار/جنيه","start":1.2733,"min":1.0,"max":1.6,"step":0.005,
+ "direction":"high_is_good","effects":{"low":{"p":-4,"e":-3,"m":-3},"high":{"p":2,"e":3,"m":2}},"event_at":[1.1,1.45],
+ "value_year":2026,"source_url":"https://www.bankofengland.co.uk/boeapps/database/",
+ "source_note":"1.2733 دولار للجنيه في 30 ديسمبر 2026 (بيانات بنك إنجلترا).",
+ "rationale":"النطاق 1.00-1.60: الأدنى قريب من أدنى مستوى 2022 (1.03)، والأعلى من مستويات 2021."},
+
+"FRA":{"key":"debt","label":"الدين العام من الناتج","unit":"% من الناتج","start":115.6,"min":85,"max":135,"step":0.1,
+ "direction":"high_is_bad","effects":{"low":{"p":2,"e":3,"m":3},"high":{"p":-4,"e":-4,"m":-7}},"event_at":[100,125],
+ "value_year":2025,"source_url":"https://www.insee.fr/en/statistiques/8961174",
+ "source_note":"INSEE: الدين العام 115.6% من الناتج نهاية 2025 (والعجز 5.1%).",
+ "rationale":"النطاق 85-135 حوالين 115.6؛ عتبة 100 هي حد ماستريخت، و125 منطقة ضغط أسواق."},
+
+"DEU":{"key":"industry","label":"مؤشر مناخ الأعمال (ifo)","unit":"نقطة","start":90.7,"min":70,"max":110,"step":0.1,
+ "direction":"high_is_good","effects":{"low":{"p":-4,"e":-6,"m":-3},"high":{"p":2,"e":5,"m":3}},"event_at":[82,100],
+ "value_year":2026,"source_url":"https://www.ifo.de/pressemitteilung/2026-12-17/ifo-geschaeftsklimaindex-leicht-gestiegen-dezember-2026",
+ "source_note":"معهد ifo: 90.7 نقطة في ديسمبر 2026، بعد 90.6 في نوفمبر.",
+ "rationale":"النطاق 70-110: الأدنى قريب من قاع 2022-2024 (85-87 مع تعديلات)، والأعلى من مستويات 2017-2018."},
+
+"JPN":{"key":"yen","label":"سعر الدولار بالين","unit":"ين/دولار","start":162.6,"min":100,"max":200,"step":0.1,
+ "direction":"high_is_bad","effects":{"low":{"p":2,"e":2,"m":2},"high":{"p":-4,"e":-3,"m":-3}},"event_at":[130,185],
+ "value_year":2026,"source_url":"https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-jpy.en.html",
+ "source_note":"162.6 ين للدولار في ديسمبر 2026 (أسعار مرجعية للبنك المركزي الأوروبي).",
+ "rationale":"النطاق 100-200 يغطي من مستويات 2011 إلى أضعف مستويات 2024-2026."},
+
+"CHN":{"key":"property","label":"استثمار العقار (تغير سنوي)","unit":"%","start":-22.1,"min":-35,"max":5,"step":0.1,
+ "direction":"high_is_good","effects":{"low":{"p":-6,"e":-7,"m":-4},"high":{"p":3,"e":5,"m":3}},"event_at":[-28,-5],
+ "value_year":2026,"source_url":"https://www.stats.gov.cn/sj/zxfb/202612/t20261215_1966081.html",
+ "source_note":"جهاز الإحصاء الصيني: استثمار تطوير العقار -22.1% في يناير-نوفمبر 2026.",
+ "rationale":"النطاق -35 إلى +5: الأسوأ في 2024-2025 حوالين -27%، وأي نمو موجب معناه تعافي."}
+}

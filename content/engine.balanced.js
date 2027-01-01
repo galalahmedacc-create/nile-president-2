@@ -1,0 +1,529 @@
+/* حكم البلدان — المحرك (منطق اللعبة، بدون DOM) */
+(function (root) {
+  'use strict';
+
+  var TERM_DAYS = 15;
+  var TERMS = 3;
+  var KEYS = ['p', 'e', 'a', 's', 'r'];
+  var NAMES = { p: 'الشعب', e: 'الاقتصاد', a: 'الجيش', s: 'الأمن', r: 'السمعة', m: 'الخزينة' };
+  var REASON_KEY = { people: 'p', economy: 'e', security: 's', army: 'a', reputation: 'r' };
+  var NEEDS = [48, 56, 62];
+  var BUDGET_SHARE = 0.35;
+  var BUDGET_MIN = 60, BUDGET_MAX = 180;
+  var GAIN = 0.65, LOSS = 1.35;
+  var SAT = 62, SAT_DECAY = 0.33, FLOOR = 42, FLOOR_GAIN = 0.3;
+  var ERODE = {"p": 0, "e": 0, "s": 0, "a": 0, "r": 0};
+  var CRISIS_P = 0.18, EVENT_P = 0.36;
+  var MERCY_GAIN = 12;
+  var INC_BASE = 0.033;
+  var MONEY_SCALE = 1.0, MONEY_EXP = 1.0, REF_BUDGET = 136;
+  var DEADLOCK_GUARD = true;
+
+  var ADVISORS = [
+    { id: 'fin', name: 'وزير المالية', k: 'm' },
+    { id: 'int', name: 'وزير الداخلية', k: 's' },
+    { id: 'def', name: 'وزير الدفاع', k: 'a' },
+    { id: 'med', name: 'المتحدث الحكومي', k: 'p' },
+    { id: 'fx', name: 'وزيرة الخارجية', k: 'r' },
+    { id: 'eco', name: 'محافظ البنك المركزي', k: 'e' }
+  ];
+
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function mscOf(st) { return MONEY_SCALE * Math.pow(((st && st.m0) || REF_BUDGET) / REF_BUDGET, MONEY_EXP); }
+  function rnd(st) {
+    st.rng = (st.rng + 0x6D2B79F5) | 0;
+    var t = st.rng;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  function shuffled(st, arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(rnd(st) * (i + 1));
+      var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+  }
+  function byId(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
+
+  function country(code) {
+    var list = root.COUNTRIES || [];
+    for (var i = 0; i < list.length; i++) if (list[i].code === code) return list[i];
+    var wb = root.WB || [];
+    for (var j = 0; j < wb.length; j++) {
+      if (wb[j].c === code) {
+        var w = wb[j];
+        return {
+          code: w.c, ar: w.ar, en: w.en, pop: w.pop, gdp: w.gdp, gdppc: w.gdppc,
+          infl: w.infl, unemp: w.unemp, milPct: w.mil, debt: w.debt, milpers: 0, mil: 0,
+          region: (root.WB_REGIONS || [])[w.r] || '', income: (root.WB_INCOME || [])[w.inc] || '',
+          cur: 'دولار', exp: '', issues: [], featured: false
+        };
+      }
+    }
+    return list[0];
+  }
+
+  function budgetOf(c) {
+    var b = Math.round((c.gdp || 1e11) / 1e9 * BUDGET_SHARE);
+    return clamp(b, BUDGET_MIN, BUDGET_MAX);
+  }
+  function startStats(c) {
+    var gdpPc = c.gdp / c.pop;
+    var people = 62 - (c.infl >= 20 ? 8 : c.infl >= 10 ? 4 : 0) - (c.unemp >= 15 ? 7 : c.unemp >= 9 ? 4 : 0);
+    var economy = 60 - (c.infl >= 20 ? 9 : c.infl >= 10 ? 5 : c.infl >= 5 ? 2 : 0) - (gdpPc < 3000 ? 6 : gdpPc < 8000 ? 2 : 0);
+    var army = c.milpers ? 46 + Math.min(28, c.milpers / 35000) : 44 + Math.min(30, (c.milPct || 1.5) * 3.6);
+    var security = 60 - (c.unemp >= 15 ? 6 : 0) - (c.pop > 200000000 ? 2 : 0);
+    return {
+      p: clamp(people, 42, 70), e: clamp(economy, 40, 74), a: clamp(army, 46, 80),
+      s: clamp(security, 46, 66), r: 55, m: budgetOf(c)
+    };
+  }
+
+  function pool(st) {
+    var base = (root.DECISIONS || []).filter(function (c) { return !c.c || c.c === st.country; });
+    var extra = (root.COUNTRY_CARDS && root.COUNTRY_CARDS[st.country]) || [];
+    if (!base.length && root.genCards) {
+      var gen = root.genCards(country(st.country)) || [];
+      var have = {};
+      extra.concat(gen).forEach(function (c) { have[c.id] = 1; });
+      var merged = extra.slice();
+      gen.forEach(function (c) { if (!merged.some(function (x) { return x.id === c.id; })) merged.push(c); });
+      extra = merged;
+    }
+    return base.concat(extra);
+  }
+  function crunchCard() {
+    return { id: 'x_crunch', who: 'وزير المالية', tag: 'أزمة', title: 'الخزينة فاضية', crisis: true, c: null,
+      body: 'مفيش فلوس. مفيش قرار ببلاش. لازم تختار مين اللي هيدفع التمن.',
+      opts: [
+        { id: 'x_crunch_a', t: 'تسريح وترشيد', e: { m: 16, p: -8, e: -3, s: -2 }, out: 'قللت المصاريف. الشارع حسها.' },
+        { id: 'x_crunch_b', t: 'اقتراض طارئ', e: { m: 22, e: -4, r: -4 }, out: 'القرض وصل. الفايدة هتظهر بعدين.' },
+        { id: 'x_crunch_c', t: 'تجميد المشاريع', e: { m: 12, e: -2, p: -4, a: -2 }, out: 'المشاريع وقفت. الفواتير اتدبرت.' }
+      ] };
+  }
+  function findCard(id) {
+    if (id === 'x_crunch') return crunchCard();
+    var hit = byId(root.DECISIONS || [], id) || byId(root.CRISES || [], id);
+    if (hit) return hit;
+    var cc = root.COUNTRY_CARDS || {};
+    for (var k in cc) { hit = byId(cc[k], id); if (hit) return hit; }
+    return null;
+  }
+  function findEvent(id) { return byId(root.EVENTS || [], id); }
+  function eventPool(st) {
+    var own = (root.EVENTS || []).filter(function (e) { return !e.c || e.c === st.country; });
+    if (own.length) return own;
+    return (root.EVENTS || []).filter(function (e) { return !e.c || e.c === 'EG'; });
+  }
+
+  function eligible(st, list) {
+    var f = st.flags || [], seen = st.seen || [], termSeen = st.termSeen || [];
+    return list.filter(function (c) {
+      if (seen.indexOf(c.id) !== -1) return false;
+      if (termSeen.indexOf(c.id) !== -1) return false;
+      if (c.if && f.indexOf(c.if) === -1) return false;
+      if (c.unless && f.indexOf(c.unless) !== -1) return false;
+      return true;
+    });
+  }
+  function markSeen(st, id) {
+    if (!st.seen) st.seen = [];
+    if (!st.termSeen) st.termSeen = [];
+    if (st.seen.indexOf(id) === -1) st.seen.push(id);
+    if (st.termSeen.indexOf(id) === -1) st.termSeen.push(id);
+  }
+
+  function newGame(seed, code) {
+    seed = (seed === undefined || seed === null) ? (Date.now() % 2147483647) : seed;
+    var c = country(code || 'EG');
+    var s0 = startStats(c);
+    var st = {
+      v: 4, seed: seed, rng: seed | 0, country: c.code,
+      day: 1, term: 1,
+      p: s0.p, e: s0.e, a: s0.a, s: s0.s, r: s0.r, m: s0.m, m0: s0.m,
+      deck: [], cdeck: [], evdeck: [], queue: [], later: [],
+      phase: 'decision', cur: null, pendingEvent: null, over: null, mercy: null,
+      flags: [], seen: [], termSeen: [], forced: [],
+      proj: null, projDone: null, laterDone: null, advice: null, adv: {},
+      election: null, history: [],
+      series: [{ d: 1, p: Math.round(s0.p), e: Math.round(s0.e), m: s0.m }],
+      headline: 'بدأت فترتك الأولى في ' + c.ar + '. البلد مستنية أول قرار.'
+    };
+    st.cur = drawCard(st);
+    return st;
+  }
+
+  function drawCardRaw(st) {
+    if (st.queue && st.queue.length) {
+      for (var q = 0; q < st.queue.length; q++) {
+        if (st.queue[q].day <= st.day) {
+          var due = st.queue.splice(q, 1)[0];
+          if ((st.seen || []).indexOf(due.id) === -1) { markSeen(st, due.id); return due.id; }
+        }
+      }
+    }
+    if (st.forced && st.forced.length) {
+      var forcedId = st.forced.shift();
+      markSeen(st, forcedId);
+      return forcedId;
+    }
+    var crisis = rnd(st) < CRISIS_P;
+    if (crisis) {
+      if (!st.cdeck.length) st.cdeck = shuffled(st, eligible(st, root.CRISES || []).map(function (c) { return c.id; }));
+      if (!st.cdeck.length) st.cdeck = shuffled(st, (root.CRISES || []).map(function (c) { return c.id; }));
+      if (st.cdeck.length) { var cid = st.cdeck.shift(); markSeen(st, cid); return cid; }
+    }
+    if (!st.deck.length) st.deck = shuffled(st, eligible(st, pool(st)).map(function (c) { return c.id; }));
+    if (!st.deck.length) {
+      st.termSeen = [];
+      st.deck = shuffled(st, pool(st).map(function (c) { return c.id; }));
+    }
+    var did = st.deck.shift(); markSeen(st, did); return did;
+  }
+  function affordable(st, id) {
+    var c = findCard(id);
+    if (!c || !c.opts || !c.opts.length) return true;
+    for (var i = 0; i < c.opts.length; i++) if (!optionLocked(st, c.opts[i])) return true;
+    return false;
+  }
+  function drawCard(st) {
+    if (!DEADLOCK_GUARD) return drawCardRaw(st);
+    for (var a = 0; a < 8; a++) {
+      var id = drawCardRaw(st);
+      if (affordable(st, id)) return id;
+    }
+    return 'x_crunch';
+  }
+
+  function applyEffects(st, e) {
+    if (!e) return;
+    for (var i = 0; i < KEYS.length; i++) {
+      var k = KEYS[i];
+      if (typeof e[k] === 'number') {
+        var sv = e[k] > 0 ? e[k] * GAIN : e[k] * LOSS;
+        st[k] = clamp(st[k] + sv, 0, 100);
+      }
+    }
+    if (typeof e.m === 'number') {
+      var msc = MONEY_SCALE * Math.pow((st.m0 || REF_BUDGET) / REF_BUDGET, MONEY_EXP);
+      st.m = Math.max(-400, st.m + e.m * msc);
+    }
+  }
+  function deltaList(e, st) {
+    var out = [];
+    ['p', 'e', 'a', 's', 'r', 'm'].forEach(function (k) {
+      if (!(e && typeof e[k] === 'number' && e[k] !== 0)) return;
+      var v = e[k];
+      if (k === 'm') { v = Math.round(v * mscOf(st)); if (!v) return; }
+      out.push({ k: k, v: v, name: NAMES[k] });
+    });
+    return out;
+  }
+  function consequence(e) {
+    var p = e.p || 0, ec = e.e || 0, a = e.a || 0, s2 = e.s || 0, rp = e.r || 0, m = e.m || 0, parts = [];
+    if (m <= -12) parts.push('الفاتورة هتظهر في الموازنة الشهر الجاي');
+    else if (m <= -5) parts.push('الخزينة هتتحمل جزء من التكلفة');
+    if (p <= -6) parts.push('الشارع هيزعل النهاردة ومش هينسى بسرعة');
+    else if (p >= 6) parts.push('الناس هتحس بالفرق في حياتها اليومية');
+    if (ec <= -5) parts.push('الأسعار في السوق هتتأثر قبل آخر الشهر');
+    else if (ec >= 5) parts.push('تحسن الاقتصاد بياخد وقت قبل ما يوصل للبيوت');
+    if (s2 <= -4) parts.push('الإحساس بالأمان بينزل قبل ما الأرقام تنزل');
+    if (a <= -4) parts.push('المؤسسة العسكرية هتسجل الموقف');
+    if (rp <= -4) parts.push('الصورة بره البلد هتتأثر');
+    else if (rp >= 4) parts.push('الصورة الدولية هتتحسن');
+    if (!parts.length) parts.push('قرار محدود الأثر، بس كل حاجة بتتحسب');
+    return parts.slice(0, 2).join('، و') + '.';
+  }
+  function statusWord(k, v) {
+    var table = {
+      p: ['خطير', 'متوتر', 'متوسط', 'كويس', 'قوي'],
+      e: ['منهار', 'متعثر', 'متوسط', 'مستقر', 'قوي'],
+      a: ['متصدع', 'متوتر', 'متوسط', 'متماسك', 'قوي'],
+      s: ['فلتان', 'متعثر', 'متوسط', 'آمن', 'محكم'],
+      r: ['منهارة', 'ضعيفة', 'متوسطة', 'كويسة', 'قوية']
+    }[k] || ['', '', '', '', ''];
+    if (v < 30) return table[0];
+    if (v < 45) return table[1];
+    if (v < 60) return table[2];
+    if (v < 75) return table[3];
+    return table[4];
+  }
+
+  /* الخزينة: الحاجة الحقيقية اللي بتقفل الاختيارات */
+  function needOf(opt, st) {
+    var need = 0;
+    if (typeof opt.need === 'number') need = opt.need;
+    else {
+      var cost = opt.e && opt.e.m;
+      if (typeof cost === 'number' && cost <= -10) need = Math.round(-cost * 1.15);
+    }
+    if (need && st) need = Math.round(need * mscOf(st));
+    return need;
+  }
+  function optionLocked(st, opt) {
+    var need = needOf(opt, st);
+    return need > 0 && st.m < need;
+  }
+
+  function checkEnd(st) {
+    var r = null;
+    if (st.p <= 0) r = 'people';
+    else if (st.e <= 0) r = 'economy';
+    else if (st.s <= 0) r = 'security';
+    else if (st.a <= 0) r = 'army';
+    else if (st.r <= 0) r = 'reputation';
+    else if (st.m <= -120) r = 'money';
+    if (!r) return null;
+    if (!st.mercy && !st.mercyUsed && st.day > 2) {
+      st.mercyUsed = true;
+      var key = REASON_KEY[r] || 'm';
+      var gain = MERCY_GAIN;
+      if (key === 'm') { st.m = Math.max(st.m, 10); }
+      else { st[key] = clamp(st[key] + gain, 0, 100); }
+      st.mercy = { reason: r, key: key, name: NAMES[key], gain: key === 'm' ? 0 : gain, m: key === 'm' };
+      st.headline = 'الحكم كان قريب يقع... ووقف تاني.';
+      return null;
+    }
+    st.over = { reason: r, day: st.day, term: st.term };
+    return r;
+  }
+
+  function scheduleChains(st, choiceId) {
+    var chains = root.CHAINS || [];
+    for (var i = 0; i < chains.length; i++) {
+      var ch = chains[i];
+      if (ch.trigger_choice_id === choiceId) {
+        var lo = ch.delay_days_min || 10, hi = ch.delay_days_max || 25;
+        var wait = lo + Math.floor(rnd(st) * (hi - lo + 1));
+        if (!st.queue) st.queue = [];
+        st.queue.push({ id: ch.unlocks_decision_id, day: st.day + wait });
+      }
+    }
+  }
+
+  function advisorFor(st, opt) {
+    var worst = null, low = 0;
+    ['p', 'e', 'a', 's', 'r', 'm'].forEach(function (k) {
+      var v = opt.e && opt.e[k];
+      if (typeof v === 'number' && v < low) { low = v; worst = k; }
+    });
+    var best = null, high = 0;
+    ['p', 'e', 'a', 's', 'r'].forEach(function (k) {
+      var v = opt.e && opt.e[k];
+      if (typeof v === 'number' && v > high) { high = v; best = k; }
+    });
+    var key = worst || best;
+    if (!key) return null;
+    var pick = ADVISORS.filter(function (a) { return a.k === key; })[0] || ADVISORS[0];
+    if (!st.adv) st.adv = {};
+    st.adv[pick.id] = (st.adv[pick.id] || 0) + 1;
+    var times = st.adv[pick.id];
+    var bad = low < 0;
+    var lines;
+    if (bad) {
+      lines = [
+        'مش مرتاح للقرار ده. ' + NAMES[key] + ' هياخد ضربة مش هنلحق نصلحها قبل الانتخابات.',
+        'تاني مرة ناخد قرار بيضر ' + NAMES[key] + '. المرة اللي فاتت الناس افتكرتها.',
+        'بقيت أقول الكلام ده كتير: ' + NAMES[key] + ' مش بتحمل قرارات زي دي كل أسبوع.'
+      ];
+    } else {
+      lines = [
+        'القرار ده هيمشي. ' + NAMES[key] + ' هتتحسن، بس على حساب حاجة تانية.',
+        'أحسن قرار ناخده الأسبوع ده، و' + NAMES[key] + ' هيبان فيه الفرق.',
+        'متفق معاك، وده هيدينا مساحة نتحرك في ' + NAMES[key] + '.'
+      ];
+    }
+    return { who: pick.name, line: lines[Math.min(lines.length - 1, times - 1)] };
+  }
+
+  function projectFor(card, opt) {
+    if (opt.proj && typeof opt.proj === 'object') {
+      return { title: opt.proj.title || card.title, days: opt.proj.days || 4, left: opt.proj.days || 4, e: opt.proj.e || { e: 4, p: 2 } };
+    }
+    if (opt.e && typeof opt.e.m === 'number' && opt.e.m <= -14) {
+      return { title: card.title, days: 4, left: 4, e: { e: 3, p: 2, m: Math.round(opt.e.m * -0.15) } };
+    }
+    return null;
+  }
+
+  function choose(st, idx) {
+    var card = findCard(st.cur);
+    if (!card) return null;
+    var opt = card.opts[idx];
+    if (!opt || optionLocked(st, opt)) return null;
+    applyEffects(st, opt.e);
+    if (opt.id) scheduleChains(st, opt.id);
+    if (opt.later && typeof opt.later.e === 'object') {
+      if (!st.later) st.later = [];
+      st.later.push({ day: st.day + (opt.later.in || 3), e: opt.later.e, title: card.title });
+    }
+    var proj = projectFor(card, opt);
+    if (proj) st.proj = proj;
+    st.advice = advisorFor(st, opt);
+    if (opt.f) {
+      if (!st.flags) st.flags = [];
+      if (st.flags.indexOf(opt.f) === -1) {
+        st.flags.push(opt.f);
+        var chain = pool(st).filter(function (c) { return c.if === opt.f && (st.seen || []).indexOf(c.id) === -1; });
+        if (chain.length) {
+          if (!st.forced) st.forced = [];
+          st.forced.push(chain[Math.floor(rnd(st) * chain.length)].id);
+        }
+      }
+    }
+    var res = { title: opt.t, text: opt.out, deltas: deltaList(opt.e, st), why: opt.why || consequence(opt.e), advisor: st.advice, proj: proj };
+    st.history.push({ day: st.day, term: st.term, title: card.title, choice: opt.t, deltas: res.deltas });
+    st.headline = card.title + ' — ' + opt.t;
+    checkEnd(st);
+    if (!st.over && !st.mercy && rnd(st) < EVENT_P) {
+      if (!st.evdeck.length) st.evdeck = shuffled(st, eligible(st, eventPool(st)).map(function (e) { return e.id; }));
+      if (!st.evdeck.length) st.evdeck = shuffled(st, eventPool(st).map(function (e) { return e.id; }));
+      var ev = findEvent(st.evdeck.shift());
+      if (ev) {
+        if (ev.opts && ev.opts.length) {
+          st.pendingEvent = { id: ev.id, h: ev.h, t: ev.t, report: ev.report || '', k: ev.k || 'news', opts: ev.opts, waiting: true };
+        } else {
+          applyEffects(st, ev.e);
+          st.pendingEvent = { id: ev.id, h: ev.h, t: ev.t, k: ev.k, deltas: deltaList(ev.e, st) };
+          checkEnd(st);
+        }
+        st.headline = ev.h;
+      }
+    }
+    st.phase = st.mercy ? 'mercy' : 'outcome';
+    st.lastResult = res;
+    return res;
+  }
+
+  function chooseEvent(st, idx) {
+    var ev = st.pendingEvent;
+    if (!ev || !ev.opts) return null;
+    var opt = ev.opts[idx];
+    if (!opt) return null;
+    applyEffects(st, opt.e);
+    if (opt.id) scheduleChains(st, opt.id);
+    var res = { title: opt.t, text: opt.out, deltas: deltaList(opt.e, st), why: opt.why || consequence(opt.e), advisor: advisorFor(st, opt) };
+    st.pendingEvent = { id: ev.id, h: ev.h, t: ev.t, k: ev.k, deltas: res.deltas, resolved: res };
+    st.headline = ev.h + ' — ' + opt.t;
+    st.history.push({ day: st.day, term: st.term, title: ev.h, choice: opt.t, deltas: res.deltas });
+    checkEnd(st);
+    st.phase = st.mercy ? 'mercy' : 'eventResult';
+    return res;
+  }
+
+  function income(st) {
+    var base = (st.m0 || 100) * INC_BASE;
+    return Math.max(1, Math.round(base * (0.55 + st.e / 125)));
+  }
+  function drift(st) {
+    var k = 0.55 + 0.12 * (st.term - 1);
+    ['p', 'e', 's', 'a', 'r'].forEach(function (kk) {
+      var satT = (SAT instanceof Array) ? SAT[Math.min(st.term - 1, SAT.length - 1)] : SAT;
+      if (st[kk] > satT) st[kk] = clamp(st[kk] - (st[kk] - satT) * SAT_DECAY * k, 0, 100);
+      else if (st[kk] < FLOOR) st[kk] = clamp(st[kk] + FLOOR_GAIN, 0, 100);
+      st[kk] = clamp(st[kk] - (ERODE[kk] || 0) * k, 0, 100);
+    });
+    if (st.m < 0) { st.e = clamp(st.e - 0.7, 0, 100); st.p = clamp(st.p - 0.4, 0, 100); }
+  }
+
+  function advance(st) {
+    st.pendingEvent = null;
+    st.projDone = null; st.laterDone = null;
+    st.m += income(st);
+    drift(st);
+    if (st.proj) {
+      st.proj.left -= 1;
+      if (st.proj.left <= 0) {
+        applyEffects(st, st.proj.e);
+        st.projDone = { title: st.proj.title, deltas: deltaList(st.proj.e, st) };
+        st.headline = 'خلصت: ' + st.proj.title;
+        st.proj = null;
+      }
+    }
+    if (st.later && st.later.length) {
+      var due = [], keep = [];
+      st.later.forEach(function (x) { (x.day <= st.day ? due : keep).push(x); });
+      st.later = keep;
+      due.forEach(function (x) { applyEffects(st, x.e); });
+      if (due.length) {
+        var last = due[due.length - 1];
+        st.laterDone = { title: last.title, deltas: deltaList(last.e) };
+        st.headline = 'قرار قديم بدأ يبان أثره: ' + last.title;
+      }
+    }
+    if (!st.series) st.series = [];
+    st.series.push({ d: st.day, p: Math.round(st.p), e: Math.round(st.e), m: Math.round(st.m) });
+    if (st.m < 0) st.e = clamp(st.e - 1.0, 0, 100);
+    if (checkEnd(st)) { st.phase = st.mercy ? 'mercy' : 'over'; return; }
+    if (st.day % TERM_DAYS === 0) { runElection(st); }
+    else { st.day += 1; st.cur = drawCard(st); st.phase = 'decision'; }
+  }
+
+  function runElection(st) {
+    var votes = Math.round(0.5 * st.p + 0.16 * st.e + 0.12 * st.s + 0.12 * st.a + 0.1 * st.r);
+    votes = clamp(votes, 0, 100);
+    var need = NEEDS[Math.min(st.term - 1, NEEDS.length - 1)];
+    var passed = votes >= need;
+    st.election = { votes: votes, need: need, passed: passed, term: st.term, turnout: 38 + Math.round(rnd(st) * 22) };
+    if (!passed) {
+      var weakest = 'election', low = 100;
+      ['p', 'e', 'a', 's', 'r'].forEach(function (k) { if (st[k] < low) { low = st[k]; weakest = REASON_KEY_NAME[k]; } });
+      st.over = { reason: low < 38 ? weakest : 'election', day: st.day, term: st.term, votes: votes, need: need };
+    }
+    st.phase = 'election';
+  }
+  var REASON_KEY_NAME = { p: 'people', e: 'economy', a: 'army', s: 'security', r: 'reputation' };
+
+  function continueFromOutcome(st) {
+    if (st.over) { st.phase = 'over'; return; }
+    if (st.mercy) { st.phase = 'mercy'; return; }
+    if (st.pendingEvent) { st.phase = 'event'; return; }
+    advance(st);
+  }
+  function continueFromEvent(st) {
+    if (st.over) { st.phase = 'over'; return; }
+    if (st.mercy) { st.phase = 'mercy'; return; }
+    advance(st);
+  }
+  function continueFromMercy(st) {
+    st.mercy = null;
+    if (st.over) { st.phase = 'over'; return; }
+    if (st.pendingEvent) { st.phase = 'event'; return; }
+    if (st.phase === 'mercy') { advance(st); if (st.phase === 'mercy') st.phase = 'decision'; }
+  }
+  function continueFromElection(st) {
+    if (!st.election) { st.phase = 'decision'; return; }
+    if (!st.election.passed) { st.phase = 'over'; return; }
+    if (st.term >= TERMS) {
+      st.over = { reason: 'win', day: st.day, term: st.term, votes: st.election.votes, need: st.election.need };
+      st.phase = 'over'; return;
+    }
+    st.term += 1; st.day += 1; st.p = clamp(st.p + 3, 0, 100); st.election = null; st.termSeen = [];
+    st.cur = drawCard(st); st.phase = 'decision';
+  }
+
+  function hintOf(opt, st) {
+    var out = [];
+    ['p', 'e', 'a', 's', 'r'].forEach(function (k) {
+      var v = opt.e && opt.e[k];
+      if (typeof v === 'number' && v !== 0) { v = v > 0 ? v * GAIN : v * LOSS; out.push({ k: k, dir: v > 0 ? 'up' : 'dn', strong: Math.abs(v) >= 6, name: NAMES[k] }); }
+    });
+    out.sort(function (x, y) { return (y.strong ? 1 : 0) - (x.strong ? 1 : 0); });
+    if (opt.e && typeof opt.e.m === 'number' && opt.e.m !== 0) out.push({ k: 'm', dir: opt.e.m > 0 ? 'up' : 'dn', strong: Math.abs(opt.e.m * mscOf(st)) >= 20, name: NAMES.m, cash: true });
+    return out;
+  }
+
+  root.NILE = {
+    VERSION: 'v21.1',
+    TERM_DAYS: TERM_DAYS, TERMS: TERMS, KEYS: KEYS, NAMES: NAMES, NEEDS: NEEDS, ADVISORS: ADVISORS,
+    newGame: newGame, drawCard: drawCard, choose: choose, chooseEvent: chooseEvent, advance: advance,
+    runElection: runElection, continueFromOutcome: continueFromOutcome, continueFromEvent: continueFromEvent,
+    continueFromMercy: continueFromMercy, continueFromElection: continueFromElection,
+    checkEnd: checkEnd, hintOf: hintOf, needOf: needOf,
+    optionLocked: optionLocked, findCard: findCard, findEvent: findEvent, deltaList: deltaList,
+    income: income, drift: drift, country: country, pool: pool, startStats: startStats, budgetOf: budgetOf,
+    consequence: consequence, statusWord: statusWord, eligible: eligible
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
