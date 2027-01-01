@@ -393,3 +393,6 @@ button:focus-visible,.opt:focus-visible{outline:2px solid var(--gold);outline-of
 
 .worldmap svg{max-height:210px}
 .fine .ver{display:inline-block;margin-top:6px;font-size:9px;color:var(--faint);letter-spacing:.4px;font-variant-numeric:tabular-nums}
+
+.hud2 .cell:nth-of-type(5){grid-column:1 / -1}
+.hud2 .cell.treasury{grid-column:1 / -1}
