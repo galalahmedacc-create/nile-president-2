@@ -513,3 +513,6 @@ button:focus-visible,.opt:focus-visible{outline:2px solid var(--gold);outline-of
 .meta-pill .cd{color:var(--gold2)}
 .opt.pressed{transform:scale(.985);background:rgba(198,161,91,.12);transition:transform .12s,background .12s}
 .opt .amt{font-weight:600;font-variant-numeric:tabular-nums;margin-inline-start:3px;direction:ltr;display:inline-block}
+
+.end .verdict{margin:0 0 14px;padding:10px 12px;border-radius:var(--r-sm);border:1px solid var(--goldline);
+  background:var(--goldwash);font-size:12px;line-height:1.85;color:var(--gold2);text-align:right}

@@ -65,6 +65,16 @@
       return st;
     } catch (e) { return null; }
   }
+  var ARCHIVE = 'nile.archive.v1';
+  function archAdd() {
+    if (!S || !S.over) return;
+    try {
+      var list = JSON.parse(localStorage.getItem(ARCHIVE) || '[]');
+      list.unshift({ c: S.country, r: S.over.reason, d: S.day, t: S.term, mode: S.mode || 'normal', at: Date.now() });
+      localStorage.setItem(ARCHIVE, JSON.stringify(list.slice(0, 40)));
+    } catch (e) {}
+  }
+  function archList() { try { return JSON.parse(localStorage.getItem(ARCHIVE) || '[]'); } catch (e) { return []; } }
   function clearSave() { try { localStorage.removeItem(SAVE); } catch (e) {} }
 
   function toast(msg) {
@@ -198,10 +208,7 @@
         ? '<path d="M9 14V4M4.6 8.4L9 4l4.4 4.4"/>'
         : '<path d="M9 4v10M4.6 9.6L9 14l4.4-4.4"/>';
       var svg = '<svg viewBox="0 0 18 18">' + arrow + '</svg>';
-      var amt = x.k === 'm' ? (Math.abs(Math.round(x.v || 0)) + ' مليار') : (Math.abs(Math.round(x.v || 0)) + '');
-      var sign = x.dir === 'up' ? '+' : '−';
-      return '<span class="hint ' + cls + '">' + svg + (x.strong ? svg : '') + x.name +
-        (x.k === 'm' || x.strong ? ' <b class="amt">' + sign + amt + '</b>' : '') + '</span>';
+      return '<span class="hint ' + cls + '">' + svg + (x.strong ? svg : '') + x.name + '</span>';
     }).join('') + '</span>';
   }
 
@@ -539,6 +546,28 @@
     toast('جهزت الصورة');
   }
 
+  function endReason(o) {
+    var names = { people: 'الشعب', economy: 'الاقتصاد', security: 'الأمن', army: 'الجيش', reputation: 'السمعة', money: 'الخزينة' };
+    if (o.reason === 'win') return 'كملت ' + N.TERMS + ' فترات — آخر محطة ' + o.votes + '% من ' + o.need + '%';
+    if (o.reason === 'money') return 'الخزينة وصلت ' + Math.round(S.m) + ' مليار';
+    if (o.reason === 'election') {
+      var gap = (o.need || 0) - (o.votes || 0);
+      return 'الأصوات ' + o.votes + '% والمطلوب ' + o.need + '% — ناقص ' + gap + ' نقطة';
+    }
+    var nm = names[o.reason] || o.reason;
+    var v = Math.round(S[({ people: 'p', economy: 'e', security: 's', army: 'a', reputation: 'r' })[o.reason]] || 0);
+    return nm + ' وصل ' + v + '% — الحد الأدنى للاستمرار أكبر من كده';
+  }
+  function cmpRows() {
+    var c = C(), s0 = N.startStats(c);
+    var rows = [['p', 'الشعب'], ['e', 'الاقتصاد'], ['s', 'الأمن'], ['a', 'الجيش'], ['r', 'السمعة']];
+    return rows.map(function (x) {
+      var from = Math.round(s0[x[0]]), to = Math.round(S[x[0]]), d = to - from;
+      var col = d > 0 ? 'var(--ok)' : d < 0 ? 'var(--bad)' : 'var(--muted)';
+      return '<div class="cell"><i>' + x[1] + ' ' + from + '% ← ' + to + '%</i><b style="color:' + col + '">' + (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d) + '</b></div>';
+    }).join('') + '<div class="cell"><i>الخزينة ' + Math.round(S.m0 || 0) + ' ← ' + Math.round(S.m) + ' مليار</i><b style="color:' + (S.m >= (S.m0 || 0) ? 'var(--ok)' : 'var(--bad)') + '">' + (S.m >= (S.m0 || 0) ? '+' : '−') + Math.abs(Math.round(S.m - (S.m0 || 0))) + '</b></div>';
+  }
+
   function over() {
     var o = S.over || { reason: 'election' };
     var end = (window.ENDINGS || {})[o.reason] || (window.ENDINGS || {}).election;
@@ -552,11 +581,13 @@
     return '<div class="screen end">' +
       '<div class="badge ' + (win ? 'win' : 'lose') + '">' + end.badge + '</div>' +
       '<h1>' + end.title + '</h1>' +
+      '<p class="verdict">' + endReason(o) + '</p>' +
       '<p class="story">' + end.story + '</p>' +
-      '<div class="stats">' + cells + '</div>' +
+      '<div class="stats">' + cmpRows() + '</div>' +
       actions('<button class="btn btn-primary" data-act="new">حكم جديد' + ic('arrow') + '</button>' +
         '<button class="btn btn-secondary" data-act="share">شارك حكمك' + ic('arrow') + '</button>' +
-        '<button class="btn btn-quiet" data-act="history">السجل الكامل</button>') +
+        '<div class="dual"><button class="btn btn-quiet" data-act="history">السجل</button>' +
+        '<button class="btn btn-quiet" data-act="archive">أحكامك السابقة</button></div>') +
       '</div>';
   }
 
@@ -606,7 +637,7 @@
       if (fill) setTimeout(function () { fill.style.width = S.election.votes + '%'; }, 90);
       sfx(S.election.passed ? 'win' : 'bad');
     }
-    if (S.phase === 'over') sfx(S.over && S.over.reason === 'win' ? 'win' : 'bad');
+    if (S.phase === 'over') { sfx(S.over && S.over.reason === 'win' ? 'win' : 'bad'); archAdd(); }
     animateStats();
     setTimeout(function () {
       var sc = app.querySelector('.screen');
@@ -750,6 +781,15 @@
       '<div style="height:8px"></div><button class="btn btn-quiet" data-act="leaveGame">سيب الحكم وارجع للقائمة</button>');
   }
 
+  function archiveSheet() {
+    var list = archList();
+    var reasons = { win: 'حكم تاريخي', election: 'خسارة الصندوق', people: 'الشعب', economy: 'الاقتصاد', security: 'الأمن', army: 'الجيش', reputation: 'السمعة', money: 'الخزينة' };
+    var body = list.length ? list.map(function (x) {
+      return '<div class="li"><div class="dd">' + (x.d || 0) + '</div><div class="cc"><b>' + (N.country(x.c).ar || x.c) + ' — ' + (reasons[x.r] || x.r) + '</b><span>' + (x.mode === 'fast' ? 'جولة سريعة · ' : '') + (x.t || 1) + ' فترات</span></div></div>';
+    }).join('') : '<p>لسه مفيش أحكام مسجلة.</p>';
+    openSheet('<h3>أحكامك السابقة</h3><div class="log">' + body + '</div><div style="height:14px"></div><button class="btn btn-quiet" data-act="closeSheet">اقفل</button>');
+  }
+
   function menuSheet() {
     openSheet('<h3>القايمة</h3>' +
       '<button class="btn btn-quiet" data-act="rules" style="margin-bottom:8px">إزاي بتتلعب</button>' +
@@ -872,6 +912,7 @@
       if (S.away) toast('غبت فترة — الشارع اتكلم');
     }
     else if (act === 'share') drawCard();
+    else if (act === 'archive') archiveSheet();
     else if (act === 'history') historySheet();
     else if (act === 'rules') rulesSheet();
     else if (act === 'menu') menuSheet();
