@@ -211,8 +211,11 @@
   }
 
   function ticker() {
-    if (!S.headline) return '';
-    return '<div class="ticker"><span class="dot"></span><span class="txt">' + S.headline + '</span></div>';
+    var line = S.headline;
+    var TK = (typeof window !== 'undefined' && window.TICKER) || [];
+    if (TK.length && (!line || S.day % 3 === 0)) line = TK[S.day % TK.length];
+    if (!line) return '';
+    return '<div class="ticker"><span class="dot"></span><span class="txt">' + line + '</span></div>';
   }
 
   function projBar() {

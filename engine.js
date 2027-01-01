@@ -225,7 +225,7 @@
       }
       var did = st.deck.shift();
       if (!did) continue;
-      var cand = findCard(did);
+      var cand = findCard(did, st);
       if (!cand) continue;
       var mask = lockMask(st, cand);
       if (mask.every(Boolean)) continue;
@@ -624,7 +624,7 @@
   }
 
   root.NILE = {
-    VERSION: 'v21.22',
+    VERSION: 'v21.23',
     TERM_DAYS: TERM_DAYS, TERMS: TERMS, KEYS: KEYS, NAMES: NAMES, NEEDS: NEEDS, ADVISORS: ADVISORS,
     newGame: newGame, drawCard: drawCard, choose: choose, chooseEvent: chooseEvent, advance: advance,
     runElection: runElection, continueFromOutcome: continueFromOutcome, continueFromEvent: continueFromEvent,
