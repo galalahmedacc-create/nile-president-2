@@ -418,3 +418,11 @@ button:focus-visible,.opt:focus-visible{outline:2px solid var(--gold);outline-of
 @keyframes flashUp{0%{color:#8FCBAF;transform:translateY(-2px)}60%{color:#8FCBAF}100%{color:var(--text);transform:none}}
 @keyframes flashDn{0%{color:#DFA79A;transform:translateY(2px)}60%{color:#DFA79A}100%{color:var(--text);transform:none}}
 @media (prefers-reduced-motion:reduce){.worldmap svg{transition:none}.hud2 .cv.flashup,.hud2 .cv.flashdn{animation:none}}
+
+/* ---------- v21.3: sticky primary + chip amounts ---------- */
+.actions .btn-primary{position:sticky;bottom:calc(8px + var(--safe-b));z-index:6;
+  box-shadow:0 14px 30px -14px rgba(0,0,0,.9),0 12px 26px -16px rgba(198,161,91,.8),inset 0 1px 0 rgba(255,255,255,.3)}
+.hint .amt{font-weight:600;font-variant-numeric:tabular-nums;margin-inline-start:3px;direction:ltr;display:inline-block}
+.hint.up .amt{color:#A9DEC2}
+.hint.dn .amt{color:#EFB9AC}
+.hint.cash .amt{color:var(--gold2)}
