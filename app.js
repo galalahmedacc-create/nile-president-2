@@ -75,8 +75,11 @@
   function r(v) { return Math.round(v); }
   function C() { return N.country(S && S.country); }
   function fmtN(n) {
-    if (n >= 1e9) return (n / 1e9).toFixed(n >= 1e11 ? 0 : 1) + ' مليار';
-    if (n >= 1e6) return (n / 1e6).toFixed(1) + ' مليون';
+    function trim(x) { return String(x).replace(/\.0$/, ''); }
+    if (n >= 1e12) return trim((n / 1e12).toFixed(2)) + ' تريليون';
+    if (n >= 1e9) return trim((n / 1e9).toFixed(n >= 1e11 ? 0 : 1)) + ' مليار';
+    if (n >= 1e6) return trim((n / 1e6).toFixed(1)) + ' مليون';
+    if (n >= 1e3) return trim((n / 1e3).toFixed(1)) + ' ألف';
     return String(Math.round(n));
   }
   function statColor(k) { return { p: 'var(--p)', e: 'var(--e)', a: 'var(--a)', s: 'var(--s)', r: 'var(--r)' }[k]; }
@@ -312,14 +315,15 @@
 
   function election() {
     var el = S.election || { votes: 0, need: 52, passed: false, turnout: 50, term: 1 };
-    var rows = [['p', 'رضا الشارع'], ['e', 'الاقتصاد'], ['a', 'الجيش'], ['s', 'الأمن']].map(function (x) {
+    var rows = [['p', 'الشعب'], ['e', 'الاقتصاد'], ['a', 'الجيش'], ['s', 'الأمن']].map(function (x) {
       return '<div class="row"><span class="l" style="color:' + statColor(x[0]) + '">' + ic(x[0]) +
         '<span style="color:var(--text2)">' + x[1] + '</span></span><b>' + r(S[x[0]]) + '%</b></div>';
     }).join('');
     return '<div class="screen elect">' +
-      '<div class="kick">انتخابات الفترة ' + el.term + '</div>' +
+      '<div class="kick">' + (el.term === 1 ? 'الانتخابات الأولى' : el.term === 2 ? 'الانتخابات التانية' : 'الانتخابات التالتة') + '</div>' +
       '<h1>' + (el.passed ? 'كسبت الفترة' : 'خسرت الانتخابات') + '</h1>' +
-      '<p class="sub">نسبة المشاركة <bdi dir="ltr">' + el.turnout + '%</bdi> — محتاج <bdi dir="ltr">' + el.need + '%</bdi> على الأقل</p>' +
+      '<p class="sub">مشاركة الناخبين <bdi dir="ltr">' + el.turnout + '%</bdi></p>' +
+      '<p class="sub" style="margin-top:2px">محتاج <bdi dir="ltr">' + el.need + '%</bdi> من الأصوات تكمل</p>' +
       '<div class="big"><bdi dir="ltr">' + el.votes + '</bdi><small>%</small></div>' +
       '<div class="gauge"><div class="track"><div class="fill" id="fill" style="width:0"></div>' +
         '<div class="mark" style="right:' + el.need + '%"></div></div>' +
@@ -336,7 +340,7 @@
     var win = o.reason === 'win';
     var cells = [
       ['أيام في الحكم', S.day], ['فترات كاملة', Math.max(0, S.term - (win ? 0 : 1))],
-      ['رضا الشارع', r(S.p) + '%'], ['الاقتصاد', r(S.e) + '%'],
+      ['الشعب', r(S.p) + '%'], ['الاقتصاد', r(S.e) + '%'],
       ['الجيش', r(S.a) + '%'], ['الأمن', r(S.s) + '%']
     ].map(function (c) { return '<div class="cell"><i>' + c[0] + '</i><b>' + c[1] + '</b></div>'; }).join('');
     return '<div class="screen end">' +
@@ -363,7 +367,7 @@
         var numEl = app.querySelector('[data-num="' + key + '"]');
         var barEl = app.querySelector('.bar>span[data-k="' + key + '"]');
         if (numEl) {
-          if (key === 'm') numEl.innerHTML = Math.round(val) + '<small>مليار ' + C().cur + '</small>';
+          if (key === 'm') numEl.innerHTML = Math.round(val) + '<small>مليار $</small>';
           else numEl.innerHTML = Math.round(val) + '<small>%</small>';
         }
         if (barEl && key !== 'm') barEl.style.width = Math.max(0, Math.min(100, val)) + '%';
@@ -457,7 +461,7 @@
 
   function chartSheet() {
     if (!S || !S.series) { toast('لسه مفيش بيانات كفاية'); return; }
-    var body = spark('p', '#58A57E', 'رضا الشارع', '%') +
+    var body = spark('p', '#58A57E', 'الشعب', '%') +
       spark('e', '#6E93C9', 'الاقتصاد', '%') +
       spark('m', '#C6A15B', 'الخزينة', ' مليار');
     openSheet('<h3>الأداء خلال الفترة</h3>' + body +
@@ -474,11 +478,11 @@
   }
 
   function tutorial() {
-    openSheet('<h3>قبل ما تبدأ — ٣ حاجات بس</h3>' +
+    openSheet('<h3>قبل ما تبدأ — 3 حاجات بس</h3>' +
       '<div class="tut">' +
-        '<div class="tstep"><span class="tn">1</span><div><b>كل يوم قرار واحد</b><span>اقرا الكارت، واختار من ٢ أو ٣ اختيارات. مفيش مؤقت، ومفيش تعقيد.</span></div></div>' +
-        '<div class="tstep"><span class="tn">2</span><div><b>٥ أرقام بتتحرك</b><span>رضا الشارع، الاقتصاد، الجيش، الأمن، والخزينة. الشرائط الصغيرة تحت كل اختيار بتقول إيه اللي هيزيد وإيه اللي هيقل.</span></div></div>' +
-        '<div class="tstep"><span class="tn">3</span><div><b>كل ١٥ يوم انتخابات</b><span>محتاج رضا الشارع يكفي. ٣ فترات كاملة = حكم تاريخي، وأي رقم يوصل صفر = نهاية الحكم.</span></div></div>' +
+        '<div class="tstep"><span class="tn">1</span><div><b>كل يوم قرار واحد</b><span>اقرا الكارت، واختار من 2 أو 3 اختيارات. مفيش مؤقت، ومفيش تعقيد.</span></div></div>' +
+        '<div class="tstep"><span class="tn">2</span><div><b>5 أرقام بتتحرك</b><span>الشعب، الاقتصاد، الجيش، الأمن، والخزينة. الشرائط الصغيرة تحت كل اختيار بتقول إيه اللي هيزيد وإيه اللي هيقل.</span></div></div>' +
+        '<div class="tstep"><span class="tn">3</span><div><b>كل 15 يوم انتخابات</b><span>محتاج الشعب يكفي. 3 فترات كاملة = حكم تاريخي، وأي رقم يوصل صفر = نهاية الحكم.</span></div></div>' +
       '</div>' +
       '<button class="btn btn-primary" data-act="closeSheet" style="margin-top:14px">فهمت، ابدأ</button>' +
       '<div style="height:8px"></div><button class="btn btn-quiet" data-act="rules">التفاصيل الكاملة</button>');
@@ -487,11 +491,11 @@
   function rulesSheet() {
     var rows = [
       ['clock', 'كل يوم بيجيلك قرار واحد. مفيش يوم بيعدي من غير ما تختار.'],
-      ['people', 'الأرقام اللي تحت بتتحرك على طول: رضا الشارع، الاقتصاد، الجيش، الأمن، والخزينة.'],
+      ['people', 'الأرقام اللي تحت بتتحرك على طول: الشعب، الاقتصاد، الجيش، الأمن، والخزينة.'],
       ['trend', 'قبل ما تختار، الشرائط الصغيرة بتقول إيه اللي هيزيد وإيه اللي هيقل — بس مش بالظبط كام.'],
       ['alert', 'بعد كل قرار ممكن يجي خبر عاجل يغيّر الحساب من غير ما يسألك.'],
-      ['ballot', 'كل ١٥ يوم انتخابات. النتيجة بتحسب من الأربعة مؤشرات، ورضا الشارع هو الأثقل.'],
-      ['check', '٣ فترات كاملة = حكم تاريخي. أي مؤشر يوصل صفر = نهاية الحكم، وممكن تخسر الانتخابات كمان.'],
+      ['ballot', 'كل 15 يوم انتخابات. النتيجة بتحسب من الأربعة مؤشرات، والشعب هو الأثقل.'],
+      ['check', '3 فترات كاملة = حكم تاريخي. أي مؤشر يوصل صفر = نهاية الحكم، وممكن تخسر الانتخابات كمان.'],
       ['book', 'مرة واحدة في الحكم، لو أي مؤشر وصل صفر، البلد بتديك فرصة رجوع أخيرة.']
     ].map(function (x) { return '<div class="rl">' + ic(x[0]) + '<span>' + x[1] + '</span></div>'; }).join('');
     openSheet('<h3>إزاي بتتلعب</h3>' +
