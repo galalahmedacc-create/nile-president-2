@@ -64,9 +64,12 @@
   }
 
   function budgetOf(c) {
+    var t = root.TREASURY && root.TREASURY[c && c.code];
+    if (t && typeof t.v === 'number') return t.v;
     var b = Math.round((c.gdp || 1e11) / 1e9 * BUDGET_SHARE);
     return clamp(b, BUDGET_MIN, BUDGET_MAX);
   }
+  function treasuryInfo(code) { return (root.TREASURY && root.TREASURY[code]) || null; }
   function startStats(c) {
     var gdpPc = c.gdp / c.pop;
     var people = 62 - (c.infl >= 20 ? 8 : c.infl >= 10 ? 4 : 0) - (c.unemp >= 15 ? 7 : c.unemp >= 9 ? 4 : 0);
@@ -132,6 +135,10 @@
     if (st.termSeen.indexOf(id) === -1) st.termSeen.push(id);
   }
 
+  function countryBias(code) { return (root.BIAS && root.BIAS[code]) || 0; }
+  function countryNeedAdj(code) { return (root.NEEDADJ && root.NEEDADJ[code]) || 0; }
+  function countryDmg(code) { return (root.DMG && root.DMG[code]) || 1; }
+
   function newGame(seed, code) {
     seed = (seed === undefined || seed === null) ? (Date.now() % 2147483647) : seed;
     var c = country(code || 'EG');
@@ -144,7 +151,7 @@
       phase: 'decision', cur: null, pendingEvent: null, over: null, mercy: null,
       flags: [], seen: [], termSeen: [], forced: [],
       proj: null, projDone: null, laterDone: null, advice: null, adv: {},
-      election: null, history: [],
+      election: null, history: [], bias: countryBias(c.code), needAdj: countryNeedAdj(c.code), dmg: countryDmg(c.code),
       series: [{ d: 1, p: Math.round(s0.p), e: Math.round(s0.e), m: s0.m }],
       headline: 'بدأت فترتك الأولى في ' + c.ar + '. البلد مستنية أول قرار.'
     };
@@ -223,18 +230,18 @@
     for (var i = 0; i < KEYS.length; i++) {
       var k = KEYS[i];
       if (typeof e[k] === 'number') {
-        var v = e[k] > 0 ? e[k] * GAIN : e[k] * LOSS;
+        var v = e[k] > 0 ? e[k] * GAIN : e[k] * LOSS * (st.dmg || 1);
         st[k] = clamp(st[k] + v, 0, 100);
       }
     }
-    if (typeof e.m === 'number') st.m = Math.max(-400, st.m + (e.m > 0 ? e.m * GAIN : e.m * LOSS) * mscOf(st));
+    if (typeof e.m === 'number') st.m = Math.max(-400, st.m + (e.m > 0 ? e.m * GAIN : e.m * LOSS * (st.dmg || 1)) * mscOf(st));
   }
   function deltaList(e, st) {
     var out = [];
     var ms = mscOf(st || {});
     ['p', 'e', 'a', 's', 'r', 'm'].forEach(function (k) {
       if (e && typeof e[k] === 'number' && e[k] !== 0) {
-        var v = e[k] > 0 ? e[k] * GAIN : e[k] * LOSS;
+        var v = e[k] > 0 ? e[k] * GAIN : e[k] * LOSS * (st.dmg || 1);
         if (k === 'm') v = v * ms;
         out.push({ k: k, v: Math.round(v), name: NAMES[k] });
       }
@@ -507,9 +514,9 @@
   }
 
   function runElection(st) {
-    var votes = Math.round(0.5 * st.p + 0.16 * st.e + 0.12 * st.s + 0.12 * st.a + 0.1 * st.r);
+    var votes = Math.round(0.5 * st.p + 0.16 * st.e + 0.12 * st.s + 0.12 * st.a + 0.1 * st.r) + (st.bias || 0);
     votes = clamp(votes, 0, 100);
-    var need = NEEDS[Math.min(st.term - 1, NEEDS.length - 1)];
+    var need = NEEDS[Math.min(st.term - 1, NEEDS.length - 1)] - (st.needAdj || 0);
     var passed = votes >= need;
     st.election = { votes: votes, need: need, passed: passed, term: st.term, turnout: 38 + Math.round(rnd(st) * 22) };
     if (!passed) {
@@ -561,14 +568,14 @@
   }
 
   root.NILE = {
-    VERSION: 'v21.10',
+    VERSION: 'v21.11',
     TERM_DAYS: TERM_DAYS, TERMS: TERMS, KEYS: KEYS, NAMES: NAMES, NEEDS: NEEDS, ADVISORS: ADVISORS,
     newGame: newGame, drawCard: drawCard, choose: choose, chooseEvent: chooseEvent, advance: advance,
     runElection: runElection, continueFromOutcome: continueFromOutcome, continueFromEvent: continueFromEvent,
     continueFromMercy: continueFromMercy, continueFromElection: continueFromElection,
-    checkEnd: checkEnd, hintOf: hintOf, needOf: needOf,
+    checkEnd: checkEnd, countryBias: countryBias, hintOf: hintOf, needOf: needOf,
     optionLocked: optionLocked, lockMask: lockMask, bail: bail, needOf: needOf, effCost: effCost, findCard: findCard, findEvent: findEvent, deltaList: deltaList,
-    income: income, drift: drift, country: country, pool: pool, startStats: startStats, budgetOf: budgetOf,
+    income: income, drift: drift, country: country, pool: pool, startStats: startStats, budgetOf: budgetOf, treasuryInfo: treasuryInfo,
     consequence: consequence, statusWord: statusWord, eligible: eligible
   };
 })(typeof window !== 'undefined' ? window : globalThis);

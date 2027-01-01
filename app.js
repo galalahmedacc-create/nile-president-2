@@ -186,6 +186,19 @@
       '</div></div>';
   }
 
+  function streetLine() {
+    var keys = [['p','الشعب'],['e','الاقتصاد'],['s','الأمن'],['a','الجيش'],['r','السمعة']];
+    var low = keys[0];
+    keys.forEach(function (k) { if (S[k[0]] < S[low[0]]) low = k; });
+    var v = Math.round(S[low[0]]);
+    var pool = v < 35
+      ? ['الشارع مش مطمّن على ' + low[1] + ' خالص', low[1] + ' واقف على حرف — النار تحت الرماد', 'الناس بدأت تسأل: ' + low[1] + ' رايح على فين؟']
+      : v < 50
+      ? ['الكلام في القهاوي كله عن ' + low[1], low[1] + ' مش مطمّن حد، والملفات مفتوحة', 'الشارع بيتكلم عن ' + low[1] + ' أكتر من أي حاجة']
+      : ['الشارع متابع ' + low[1] + ' بس مش قلقان', 'الأمور ماشية في ' + low[1] + '، والعين على الباقي'];
+    return pool[Math.abs(S.day * 7 + v) % pool.length];
+  }
+
   function ticker() {
     if (!S.headline) return '';
     return '<div class="ticker"><span class="dot"></span><span class="txt">' + S.headline + '</span></div>';
@@ -242,8 +255,9 @@
     (window.COUNTRIES || []).forEach(function (c) { crafted[c.code] = c; });
     var list = (window.WB || []).map(function (w) {
       var c = crafted[w.c];
+      var cr = N.country(w.c);
       return {
-        code: w.c, ar: w.ar, en: w.en, pop: w.pop, gdp: w.gdp, gdppc: w.gdppc,
+        code: w.c, ar: w.ar, en: w.en, pop: cr.pop || w.pop, gdp: cr.gdp || w.gdp, gdppc: w.gdppc,
         infl: w.infl, unemp: w.unemp, milPct: w.mil, debt: w.debt,
         region: (window.WB_REGIONS || [])[w.r] || '', income: (window.WB_INCOME || [])[w.inc] || '',
         featured: ORDER.indexOf(w.c) !== -1, issues: c ? c.issues : [], cur: c ? c.cur : ''
@@ -342,6 +356,7 @@
       (saved ? resumeCard(saved) : '') +
       '<div class="searchwrap"><input id="q" class="search" type="search" placeholder="دوّر على بلد — ' + list.length + ' بلد" autocomplete="off" value="' + selQuery.replace(/"/g, '&quot;') + '">' +
         '</div>' +
+      '<div class="listnote">آخر بيانات البنك الدولي · السكان والناتج</div>' +
       '<div id="clist">' + countryList() + '</div>' +
       '<p class="fine">الأرقام من البنك الدولي وصندوق النقد ومنظمات تانية (آخر سنة متاحة). اللعبة تقديرية، والقرارات مش منسوبة لأي شخص حقيقي.<br><span class="ver">' + (N.VERSION || '') + ' · ' + list.length + ' بلد · ' + (window.DECISIONS || []).length + ' قرار</span></p>' +
       '</div>';
@@ -805,10 +820,10 @@
     openSheet('<h3>تحكم ' + c.ar + '؟</h3>' +
       '<div class="cfacts">' +
         '<div class="cf"><i>سكان</i><b><bdi dir="ltr">' + fmtN(c.pop) + '</bdi></b></div>' +
-        '<div class="cf"><i>الناتج</i><b><bdi dir="ltr">' + fmtN(c.gdp) + ' $</bdi></b></div>' +
+        '<div class="cf"><i>الناتج (2025)</i><b><bdi dir="ltr">' + fmtN(c.gdp) + ' $</bdi></b></div>' +
         '<div class="cf"><i>تضخم</i><b><bdi dir="ltr">' + (c.infl || 0) + '%</bdi></b></div>' +
         '<div class="cf"><i>بطالة</i><b><bdi dir="ltr">' + (c.unemp || 0) + '%</bdi></b></div>' +
-        '<div class="cf"><i>الخزينة</i><b><bdi dir="ltr">' + s0.m + ' مليار دولار</bdi></b></div>' +
+        '<div class="cf"><i>خزينة البداية</i><b><bdi dir="ltr">' + s0.m + ' مليار دولار</bdi></b></div>' +
         '<div class="cf"><i>العملة</i><b>' + (c.cur || 'دولار') + '</b></div>' +
       '</div>' +
       (c.issues && c.issues.length ? '<p style="margin-top:10px">أهم الملفات: ' + c.issues.slice(0, 3).join(' · ') + '</p>' : '') +
