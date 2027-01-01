@@ -154,6 +154,7 @@
   /* ---------- screens ---------- */
   var HAS_FLAG = { EG:1, SA:1, AE:1, TR:1, MA:1, JO:1, QA:1, KW:1, NG:1, ID:1, KE:1, PK:1 };
   var selOpen = {}, selQuery = '';
+  var ORDER = ['EG', 'SA', 'AE', 'TR', 'MA', 'JO'];
 
   function allCountries() {
     if (window.__all) return window.__all;
@@ -165,13 +166,13 @@
         code: w.c, ar: w.ar, en: w.en, pop: w.pop, gdp: w.gdp, gdppc: w.gdppc,
         infl: w.infl, unemp: w.unemp, milPct: w.mil, debt: w.debt,
         region: (window.WB_REGIONS || [])[w.r] || '', income: (window.WB_INCOME || [])[w.inc] || '',
-        featured: !!c, issues: c ? c.issues : []
+        featured: ORDER.indexOf(w.c) !== -1, issues: c ? c.issues : []
       };
     });
     (window.COUNTRIES || []).forEach(function (c) {
       if (!list.some(function (x) { return x.code === c.code; })) {
         list.push({ code: c.code, ar: c.ar, en: c.en, pop: c.pop, gdp: c.gdp, gdppc: Math.round(c.gdp / c.pop),
-          infl: c.infl, unemp: c.unemp, milPct: 0, debt: 0, region: '', income: '', featured: true, issues: c.issues });
+          infl: c.infl, unemp: c.unemp, milPct: 0, debt: 0, region: '', income: '', featured: ORDER.indexOf(c.code) !== -1, issues: c.issues });
       }
     });
     window.__all = list;
@@ -201,7 +202,6 @@
       }).slice(0, 30);
       return '<div class="cgrid">' + (hits.length ? hits.map(countryRow).join('') : '<div class="nores">مفيش بلد بالاسم ده</div>') + '</div>';
     }
-    var ORDER = ['EG', 'SA', 'AE', 'TR', 'MA', 'JO'];
     var featured = list.filter(function (c) { return c.featured; }).sort(function (a, b) {
       return ORDER.indexOf(a.code) - ORDER.indexOf(b.code);
     });
