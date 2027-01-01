@@ -13,27 +13,23 @@
   var soundOn = false;
   try { soundOn = localStorage.getItem(SOUND_KEY) === '1'; } catch (e) {}
 
-  /* ---------- icons ---------- */
-  var I = {
-    people: '<circle cx="7" cy="6.2" r="2.3"/><path d="M2.6 14.4c0-2.5 2-4.3 4.4-4.3s4.4 1.8 4.4 4.3"/><path d="M12.2 4.4a2 2 0 010 3.8M13.4 14.4c0-1.6-.5-2.8-1.4-3.6"/>',
-    economy: '<path d="M3 14.5V10M7 14.5V6.5M11 14.5V9M15 14.5V3.5"/>',
-    army: '<path d="M9 2.6l2 4.1 4.5.6-3.3 3.2.8 4.5L9 13l-4 2 .8-4.5-3.3-3.2L7 6.7z"/>',
-    security: '<path d="M9 2.6l5.4 2v4.2c0 3.4-2.2 6-5.4 7.4-3.2-1.4-5.4-4-5.4-7.4V4.6z"/><path d="M6.8 9l1.6 1.7 3-3.2"/>',
-    treasury: '<path d="M2.6 6.6h12.8L9 3 2.6 6.6zM4.4 6.6v7M7.4 6.6v7M10.6 6.6v7M13.6 6.6v7M2.6 13.6h12.8"/>',
-    chevron: '<path d="M10.5 4.5L5.5 9l5 4.5"/>',
-    arrow: '<path d="M14 9H4M7.5 5.5L4 9l3.5 3.5"/>',
-    crest: '<path d="M9 2.2L2.4 15.2h13.2z"/><circle cx="9" cy="1.4" r="1.1"/>',
-    volume: '<path d="M3.6 7.4h2.6L9.4 4.4v9.2L6.2 10.6H3.6z"/><path d="M12.2 6.6a3.6 3.6 0 010 4.8"/>',
-    mute: '<path d="M3.6 7.4h2.6L9.4 4.4v9.2L6.2 10.6H3.6z"/><path d="M12 7.5l3 3M15 7.5l-3 3"/>',
-    clock: '<circle cx="9" cy="9" r="6.2"/><path d="M9 5.6V9l2.4 1.4"/>',
-    ballot: '<path d="M3 7.5h12M9 2.5l6 3H3zM4.5 7.5V13M13.5 7.5V13M2.5 13.5h13"/>',
-    alert: '<path d="M9 3l6.4 11.4H2.6z"/><path d="M9 7.6v3M9 12.6v.6"/>',
-    book: '<path d="M3 4.2c2-1 4-1 6 0v10c-2-1-4-1-6 0zM15 4.2c-2-1-4-1-6 0v10c2-1 4-1 6 0z"/>',
-    flag: '<path d="M4 15.5V3.2M4 3.6c3-1.4 6 1.4 9 0v5.2c-3 1.4-6-1.4-9 0"/>',
-    check: '<path d="M4 9.2l3.4 3.4L14 5.6"/>',
-    trend: '<path d="M3 12.5l4-4 3 3 5-5"/><path d="M11.5 6.5H15V10"/>'
-  };
-  function ic(name, style) { return '<svg viewBox="0 0 18 18"' + (style ? ' style="' + style + '"' : '') + '>' + (I[name] || '') + '</svg>'; }
+  /* ---------- icons (art pack, 24x24, stroke=currentColor) ---------- */
+  var ICONS = {
+"people": "<circle cx=\"8.6\" cy=\"7.6\" r=\"3.3\"/><path d=\"M2.6 19.8v-1.2a4.7 4.7 0 0 1 4.7-4.7h2.6a4.7 4.7 0 0 1 4.7 4.7v1.2\"/><path d=\"M16.4 5.2a3.3 3.3 0 0 1 0 6.4\"/><path d=\"M17.7 14.1a4.7 4.7 0 0 1 3.7 4.6v1.1\"/>",
+"economy": "<path d=\"M3 20.6h18\"/><path d=\"M6.6 20.6v-7.4\"/><path d=\"M12 20.6v-11\"/><path d=\"M17.4 20.6v-16\"/>",
+"army": "<path d=\"M19 5 8.7 15.3\"/><path d=\"M6.9 13.5 10.5 17.1\"/><path d=\"M8.7 15.3 5.6 18.4\"/><path d=\"M5 5 15.3 15.3\"/><path d=\"M17.1 13.5 13.5 17.1\"/><path d=\"M15.3 15.3 18.4 18.4\"/>",
+"security": "<path d=\"M12 2.9 19 5.6v6.2c0 4.4-2.9 7.6-7 9.5-4.1-1.9-7-5.1-7-9.5V5.6L12 2.9Z\"/><path d=\"M8.7 11.7 11 14l4.4-4.6\"/>",
+"treasury": "<path d=\"M3.2 10.4 12 4.3l8.8 6.1\"/><path d=\"M4.6 10.4h14.8\"/><path d=\"M7.2 12.6v5.6\"/><path d=\"M12 12.6v5.6\"/><path d=\"M16.8 12.6v5.6\"/><path d=\"M4.3 20.3h15.4\"/>",
+"reputation": "<path d=\"M12 3.2l2.72 5.86 6.28.79-4.63 4.3 1.2 6.24L12 17.35l-5.57 3.04 1.2-6.24-4.63-4.3 6.28-.79L12 3.2Z\"/>",
+"decision": "<path d=\"M5.4 20.6V12\"/><path d=\"M5.4 12c0-3.3 2.4-5.7 5.7-5.7h5.6\"/><path d=\"M14.2 3.6 17.9 6.3 14.2 9\"/><path d=\"M5.4 12c0 3.3 2.4 5.7 5.7 5.7h5.6\"/><path d=\"M14.2 15 17.9 17.7 14.2 20.4\"/>",
+"event": "<rect x=\"3.4\" y=\"5.4\" width=\"17.2\" height=\"15.2\" rx=\"2.2\"/><path d=\"M8 3.1v4.3\"/><path d=\"M16 3.1v4.3\"/><path d=\"M3.4 10.4h17.2\"/><circle cx=\"12\" cy=\"15.6\" r=\"1.35\" fill=\"currentColor\" stroke=\"none\"/>",
+"elections": "<rect x=\"3.4\" y=\"12\" width=\"17.2\" height=\"8.6\" rx=\"2\"/><path d=\"M9 3.4h6v9.2H9z\"/><path d=\"M10.6 7.5 11.9 8.8l2.3-2.5\"/>",
+"record": "<path d=\"M6.3 3.2h7.3l4.4 4.4v13.2H6.3Z\"/><path d=\"M13.4 3.2v4.5h4.4\"/><path d=\"M9.2 12.2h5.6\"/><path d=\"M9.2 15.8h5.6\"/>",
+"settings": "<path d=\"M10.85,2.57 13.15,2.57 13.93,4.96 15.62,5.66 17.85,4.52 19.48,6.15 18.34,8.38 19.04,10.07 21.43,10.85 21.43,13.15 19.04,13.93 18.34,15.62 19.48,17.85 17.85,19.48 15.62,18.34 13.93,19.04 13.15,21.43 10.85,21.43 10.07,19.04 8.38,18.34 6.15,19.48 4.52,17.85 5.66,15.62 4.96,13.93 2.57,13.15 2.57,10.85 4.96,10.07 5.66,8.38 4.52,6.15 6.15,4.52 8.38,5.66 10.07,4.96ZM14.85,12a2.85,2.85 0 1 0 -5.7,0a2.85,2.85 0 1 0 5.7,0Z\"/>"
+};
+  function ic(name, style) {
+    return '<svg viewBox="0 0 24 24"' + (style ? ' style="' + style + '"' : '') + '>' + (ICONS[name] || ICONS.decision) + '</svg>';
+  }
 
   /* ---------- persistence ---------- */
   function save() { try { localStorage.setItem(SAVE, JSON.stringify({ st: S, at: Date.now() })); } catch (e) {} }
@@ -83,27 +79,29 @@
     if (n >= 1e6) return (n / 1e6).toFixed(1) + ' مليون';
     return String(Math.round(n));
   }
-  function statColor(k) { return { p: 'var(--p)', e: 'var(--e)', a: 'var(--a)', s: 'var(--s)' }[k]; }
+  function statColor(k) { return { p: 'var(--p)', e: 'var(--e)', a: 'var(--a)', s: 'var(--s)', r: 'var(--r)' }[k]; }
   function statName(k) { return N.NAMES[k]; }
 
-  function statRow(k) {
+  function statCell(k) {
     var v = r(S[k]);
-    var danger = v < 25 ? ' danger' : '';
     var w = prevStats ? r(prevStats[k]) : v;
-    return '<div class="stat' + danger + '">' +
-      '<span style="color:' + statColor(k) + ';display:flex">' + ic(k) + '</span>' +
-      '<div><div class="nm">' + statName(k) + ' <span style="color:var(--faint);font-size:9.5px">· ' + N.statusWord(k, v) + '</span></div>' +
-        '<div class="bar"><span data-k="' + k + '" style="width:' + w + '%;background:' + statColor(k) + '"></span></div></div>' +
-      '<div class="num" data-num="' + k + '">' + w + '<small>%</small></div>' +
+    var danger = v < 25 ? ' danger' : '';
+    return '<div class="cell' + danger + '">' +
+      '<div class="ctop"><span class="cn" style="color:' + statColor(k) + '">' + ic(k) + statName(k) + '</span>' +
+      '<span class="cv" data-num="' + k + '">' + w + '<small>%</small></span></div>' +
+      '<div class="bar"><span data-k="' + k + '" style="width:' + w + '%;background:' + statColor(k) + '"></span></div>' +
+      '<div class="cst">' + N.statusWord(k, v) + '</div>' +
       '</div>';
   }
 
   function hud() {
     var mv = prevStats ? Math.round(prevStats.m) : Math.round(S.m);
-    return '<div class="hud">' + ['p', 'e', 'a', 's'].map(statRow).join('') +
-      '<div class="treasury' + (S.m < 0 ? ' neg' : '') + '">' +
-        '<span class="lbl">' + ic('treasury') + ' الخزينة</span>' +
-        '<span class="amt" data-num="m">' + mv + '<small>مليار ' + C().cur + '</small></span>' +
+    return '<div class="hud2">' +
+      ['p', 'e', 's', 'a', 'r'].map(statCell).join('') +
+      '<div class="cell treasury' + (S.m < 0 ? ' neg' : '') + '">' +
+        '<div class="ctop"><span class="cn" style="color:var(--gold2)">' + ic('treasury') + 'الخزينة</span>' +
+        '<span class="cv" data-num="m">' + mv + '<small>مليار</small></span></div>' +
+        '<div class="cst">' + (S.m < 0 ? 'في العجز' : 'متاحة للصرف') + '</div>' +
       '</div></div>';
   }
 
@@ -153,8 +151,9 @@
 
   /* ---------- screens ---------- */
   var HAS_FLAG = { EG:1, SA:1, AE:1, TR:1, MA:1, JO:1, QA:1, KW:1, NG:1, ID:1, KE:1, PK:1 };
+  var ART = { EG:'egypt', SA:'saudi-arabia', TR:'turkey', NG:'nigeria', PK:'pakistan', BR:'brazil', GR:'greece', KR:'south-korea' };
   var selOpen = {}, selQuery = '';
-  var ORDER = ['EG', 'SA', 'AE', 'TR', 'MA', 'JO'];
+  var ORDER = ['EG', 'SA', 'TR', 'NG', 'PK', 'BR', 'GR', 'KR'];
 
   function allCountries() {
     if (window.__all) return window.__all;
@@ -180,13 +179,15 @@
   }
 
   function countryRow(c) {
-    var flag = HAS_FLAG[c.code]
-      ? '<img class="flag" src="flags/' + c.code.toLowerCase() + '.png" alt="" loading="lazy">'
-      : '<span class="flagnone">' + c.code + '</span>';
+    var art = ART[c.code];
+    var flag = art
+      ? '<img class="flag" src="art/flags/' + art + '.svg" alt="" loading="lazy">'
+      : (HAS_FLAG[c.code] ? '<img class="flag" src="flags/' + c.code.toLowerCase() + '.png" alt="" loading="lazy">' : '<span class="flagnone">' + c.code + '</span>');
+    var map = art
+      ? '<img class="cmapimg" src="art/maps/' + art + '.svg" alt="" loading="lazy">'
+      : ((window.MAPS[c.code]) ? '<svg class="cmap" viewBox="0 0 100 ' + window.MAPS[c.code].h + '" preserveAspectRatio="xMidYMid meet"><path d="' + window.MAPS[c.code].d + '"/></svg>' : '');
     return '<button class="ccard" data-act="start" data-code="' + c.code + '">' +
-      '<span class="flagwrap">' + flag +
-        ((window.MAPS[c.code]) ? '<svg class="cmap" viewBox="0 0 100 ' + window.MAPS[c.code].h + '" preserveAspectRatio="xMidYMid meet"><path d="' + window.MAPS[c.code].d + '"/></svg>' : '') +
-      '</span>' +
+      '<span class="flagwrap">' + flag + map + '</span>' +
       '<span class="cinfo"><b>' + c.ar + '</b>' +
         '<span class="cmeta">' + fmtN(c.pop) + ' نسمة · ' + fmtN(c.gdp) + ' دولار</span>' +
         '<span class="cissues">' + (c.featured && c.issues.length ? c.issues.slice(0, 2).join(' · ') : (c.region || '') + (c.income ? ' · ' + c.income : '')) + '</span></span>' +
@@ -229,8 +230,12 @@
       '<div class="topbar" style="padding-bottom:4px"><div class="brand"><span class="crest">' + ic('crest') + '</span>' +
         '<div class="brand-txt"><b>حكم البلدان</b><i>لعبة قرارات</i></div></div>' +
         '<button class="icon-btn" data-act="rules" aria-label="قواعد">' + ic('book') + '</button></div>' +
-      '<div class="selhead"><h1>اختار البلد</h1>' +
+      '<div class="hero">' +
+        '<div class="heroimg" style="background-image:url(art/hero-title.png)"></div>' +
+        '<div class="herotext"><h1>اختار البلد</h1>' +
         '<p>هتحكم بلد حقيقية بأرقامها الحقيقية: سكان، اقتصاد، تضخم، جيش، ومشاكلها اللي على الأرض.</p></div>' +
+      '</div>' +
+      '<div id="worldmap" class="worldmap"></div>' +
       (saved ? '<button class="btn btn-secondary" data-act="resume" style="margin:0 var(--gut) 12px">كمّل حكمك في ' + N.country(saved.country).ar + ' — يوم ' + saved.day + ic('arrow') + '</button>' : '') +
       '<div class="searchwrap"><input id="q" class="search" type="search" placeholder="دوّر على بلد — ' + list.length + ' بلد" autocomplete="off">' +
         '</div>' +
@@ -274,14 +279,34 @@
 
   function event() {
     var ev = S.pendingEvent; if (!ev) return '';
-    var label = ev.k === 'good' ? 'خبر حلو' : (ev.k === 'bad' ? 'خبر وحش' : 'خبر');
+    if (ev.opts && ev.opts.length) {
+      var opts = ev.opts.map(function (o, i) {
+        return '<button class="opt" data-act="pickEvent" data-i="' + i + '">' +
+          '<span class="kbd">' + (i + 1) + '</span>' +
+          '<span class="t"><span>' + o.t + '</span>' + ic('chevron') + '</span>' + hintHtml(o) + '</button>';
+      }).join('');
+      return '<div class="screen">' + topbar(true) + hud() +
+        '<div class="card"><div class="eyebrow"><span class="who">حدث طارئ</span><span class="tag">لازم قرار</span></div>' +
+          '<h2>' + ev.h + '</h2><div class="body">' + ev.t + '</div></div>' +
+        '<div class="opts">' + opts + '</div>' + actions('<div class="dual"><button class="btn btn-quiet" data-act="history">السجل</button><button class="btn btn-quiet" data-act="rules">إزاي بتتلعب</button></div>') +
+        '</div>';
+    }
     return '<div class="screen">' + topbar(true) + hud() +
-      '<div class="result">' +
-        '<div class="rhead"><div class="rlabel">خبر عاجل · ' + label + '</div><h2>' + ev.h + '</h2></div>' +
-        '<div class="rtext">' + ev.t + '</div>' +
-        deltaRows(ev.deltas) +
-      '</div>' +
+      '<div class="result"><div class="rhead"><div class="rlabel">حدث طارئ</div><h2>' + ev.h + '</h2></div>' +
+        '<div class="rtext">' + ev.t + '</div>' + deltaRows(ev.deltas) + '</div>' +
       actions('<button class="btn btn-primary" data-act="next2">' + (S.over ? 'شوف اللي حصل' : 'كمّل') + ic('arrow') + '</button>') +
+      '</div>';
+  }
+
+  function eventResult() {
+    var ev = S.pendingEvent || {};
+    var res = ev.resolved || { title: '', text: '', deltas: [] };
+    return '<div class="screen">' + topbar(true) + hud() +
+      '<div class="result"><div class="rhead"><div class="rlabel">نتيجة الحدث</div><h2>' + res.title + '</h2></div>' +
+        '<div class="rtext">' + res.text + '</div>' +
+        (res.why ? '<div class="why"><b>اللي هيحصل بعد كده:</b> ' + res.why + '</div>' : '') +
+        deltaRows(res.deltas) + '</div>' +
+      actions('<button class="btn btn-primary" data-act="next2">' + (S.over ? 'شوف اللي حصل' : 'اليوم التالي') + ic('arrow') + '</button>') +
       '</div>';
   }
 
@@ -355,6 +380,7 @@
       case 'decision': app.innerHTML = decision(); break;
       case 'outcome': app.innerHTML = outcome(); break;
       case 'event': app.innerHTML = event(); break;
+      case 'eventResult': app.innerHTML = eventResult(); break;
       case 'election': app.innerHTML = election(); break;
       case 'over': app.innerHTML = over(); break;
       default: app.innerHTML = select();
@@ -366,8 +392,22 @@
     }
     if (S.phase === 'over') sfx(S.over && S.over.reason === 'win' ? 'win' : 'bad');
     animateStats();
+    if (S === null) loadWorld();
     window.scrollTo({ top: 0, behavior: 'smooth' });
     save();
+  }
+
+  var worldLoaded = false;
+  function loadWorld() {
+    if (worldLoaded) return;
+    var box = document.getElementById('worldmap');
+    if (!box) return;
+    worldLoaded = true;
+    fetch('art/maps/world.svg').then(function (r) { return r.text(); }).then(function (t) {
+      box.innerHTML = t;
+      var svg = box.querySelector('svg');
+      if (svg) { svg.removeAttribute('width'); svg.removeAttribute('height'); svg.setAttribute('preserveAspectRatio', 'xMidYMid meet'); }
+    }).catch(function () {});
   }
 
   function snapshot() { prevStats = { p: S.p, e: S.e, a: S.a, s: S.s, m: S.m }; }
@@ -471,11 +511,20 @@
     sfx('tap');
     render();
   }
+  function pickEvent(i) {
+    if (!S || S.phase !== 'event') return;
+    snapshot();
+    var res = N.chooseEvent(S, i);
+    if (!res) return;
+    sfx('tap');
+    render();
+  }
+
   function next() {
     if (!S) return;
     snapshot();
     if (S.phase === 'outcome') N.continueFromOutcome(S);
-    else if (S.phase === 'event') N.continueFromEvent(S);
+    else if (S.phase === 'event' || S.phase === 'eventResult') N.continueFromEvent(S);
     else if (S.phase === 'election') N.continueFromElection(S);
     if (S.phase === 'over') clearSave();
     render();
@@ -505,6 +554,7 @@
     var btn = e.target.closest('[data-act]'); if (!btn) return;
     var act = btn.getAttribute('data-act');
     if (act === 'pick') pick(parseInt(btn.getAttribute('data-i'), 10));
+    else if (act === 'pickEvent') pickEvent(parseInt(btn.getAttribute('data-i'), 10));
     else if (act === 'next' || act === 'next2' || act === 'afterElection') next();
     else if (act === 'new') { S = null; clearSave(); render(); }
     else if (act === 'start') startNew(btn.getAttribute('data-code'));
@@ -529,10 +579,15 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') { closeSheet(); return; }
     if (!S || !sheet.classList.contains('hidden')) return;
-    if (S.phase === 'decision' && /^[1-4]$/.test(e.key)) {
+    if ((S.phase === 'decision' || S.phase === 'event') && /^[1-4]$/.test(e.key)) {
+      if (S.phase === 'event') {
+        var evo = S.pendingEvent && S.pendingEvent.opts;
+        if (evo && evo[parseInt(e.key, 10) - 1]) { e.preventDefault(); pickEvent(parseInt(e.key, 10) - 1); }
+        return;
+      }
       var idx = parseInt(e.key, 10) - 1, card = N.findCard(S.cur);
       if (card && card.opts[idx]) { e.preventDefault(); pick(idx); }
-    } else if ((S.phase === 'outcome' || S.phase === 'event' || S.phase === 'election') && (e.key === 'Enter' || e.key === ' ')) {
+    } else if ((S.phase === 'outcome' || S.phase === 'eventResult' || S.phase === 'election') && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault(); next();
     }
   });
