@@ -26,6 +26,9 @@
         window.__PACKLOADED = window.__PACKLOADED || {}; window.__PACKLOADED[code] = 1;
         if (d.events && d.events.length) window.EVENTS = (window.EVENTS || []).concat(d.events);
         if (d.chains && d.chains.length) window.CHAINS = (window.CHAINS || []).concat(d.chains);
+        /* التنظيف لازم يحصل بعد وصول الحزمة: content-pack بيحمّل قبلها،
+           فنداء التحميل كان بيفلتر على ٢-٣ كروت ويسيب الـ١٨٠ القديمة في المسار. */
+        try { if (window.NILE && window.NILE.pruneDecisions) window.NILE.pruneDecisions(true); } catch (e2) {}
       })
       .catch(function () {
         /* مفيش ملف للبلد: الديك المولّد موجود في gen.js — نبنيه في الذاكرة، صفر تحميل.

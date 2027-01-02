@@ -85,8 +85,8 @@
   /* تنظيف مرة واحدة: أي id في DECISIONS موجود كمان في COUNTRY_CARDS بيتشال
      (content-pack بيحمّل قبل الحزمة، فالفلتر في الأدابتر مش شايفها) */
   var _pruned = false;
-  function pruneDecisions() {
-    if (_pruned) return; _pruned = true;
+  function pruneDecisions(force) {
+    if (_pruned && !force) return; _pruned = true;
     var cc = root.COUNTRY_CARDS || {}, ids = {};
     for (var k in cc) for (var i = 0; i < cc[k].length; i++) ids[cc[k][i].id] = 1;
     if (root.DECISIONS) root.DECISIONS = root.DECISIONS.filter(function (c) { return !ids[c.id]; });
@@ -668,7 +668,7 @@
   }
 
   root.NILE = {
-    VERSION: 'v21.46',
+    VERSION: 'v21.47',
     TERM_DAYS: TERM_DAYS, TERMS: TERMS, KEYS: KEYS, NAMES: NAMES, NEEDS: NEEDS, ADVISORS: ADVISORS,
     newGame: newGame, drawCard: drawCard, choose: choose, chooseEvent: chooseEvent, advance: advance,
     runElection: runElection, continueFromOutcome: continueFromOutcome, continueFromEvent: continueFromEvent,
@@ -676,6 +676,6 @@
     checkEnd: checkEnd, countryBias: countryBias, hintOf: hintOf, needOf: needOf,
     optionLocked: optionLocked, lockMask: lockMask, bail: bail, needOf: needOf, effCost: effCost, findCard: findCard, findEvent: findEvent, deltaList: deltaList,
     income: income, drift: drift, country: country, pool: pool, startStats: startStats, budgetOf: budgetOf, treasuryInfo: treasuryInfo, treasuryDays: treasuryDays,
-    consequence: consequence, statusWord: statusWord, eligible: eligible
+    consequence: consequence, statusWord: statusWord, eligible: eligible, pruneDecisions: pruneDecisions
   };
 })(typeof window !== 'undefined' ? window : globalThis);
