@@ -82,7 +82,18 @@
     };
   }
 
+  /* تنظيف مرة واحدة: أي id في DECISIONS موجود كمان في COUNTRY_CARDS بيتشال
+     (content-pack بيحمّل قبل الحزمة، فالفلتر في الأدابتر مش شايفها) */
+  var _pruned = false;
+  function pruneDecisions() {
+    if (_pruned) return; _pruned = true;
+    var cc = root.COUNTRY_CARDS || {}, ids = {};
+    for (var k in cc) for (var i = 0; i < cc[k].length; i++) ids[cc[k][i].id] = 1;
+    if (root.DECISIONS) root.DECISIONS = root.DECISIONS.filter(function (c) { return !ids[c.id]; });
+    if (root.CRISES) root.CRISES = root.CRISES.filter(function (c) { return !ids[c.id]; });
+  }
   function pool(st) {
+    pruneDecisions();
     /* دمج بالـid: كروت الحزمة + الكروت اليدوية، من غير تكرار ومن غير إسقاط. */
     var extra = (root.COUNTRY_CARDS && root.COUNTRY_CARDS[st.country]) || [];
     var seen = {};
@@ -124,7 +135,9 @@
     if (id === '__bankrupt') return (st && st.bankObj) || root.__bankCard || null;
     /* الخلط بيغطي كل المسارات: ديك البلد · DECISIONS · CRISES · الحزمة كلها · المولّد.
        من غيره ٢٥-٣٠٪ من القرارات كانت بتيجي بترتيبها الثابت. */
-    var sd = ((st && st.seed) | 0) + (((st && st.day) | 0) * 7919);
+    /* البذرة من seed الجيم بس — لو دخل اليوم، نفس الكارت يتخلط ترتيب مختلف بعد كل خطوة،
+       والخانة اللي اللاعب ضغطها تبقى غير اللي المحرك بيطبقها */
+    var sd = ((st && st.seed) | 0);
     /* النسخة الأول، بعدها ensurePlayable، وبعدها الخلط — عشان خيار «أجّل» مايفضلش آخر خانة دايمًا */
     function out(card) {
       if (!card) return card;
@@ -655,7 +668,7 @@
   }
 
   root.NILE = {
-    VERSION: 'v21.34',
+    VERSION: 'v21.35',
     TERM_DAYS: TERM_DAYS, TERMS: TERMS, KEYS: KEYS, NAMES: NAMES, NEEDS: NEEDS, ADVISORS: ADVISORS,
     newGame: newGame, drawCard: drawCard, choose: choose, chooseEvent: chooseEvent, advance: advance,
     runElection: runElection, continueFromOutcome: continueFromOutcome, continueFromEvent: continueFromEvent,

@@ -36,9 +36,9 @@ p{margin:0}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;
   padding:calc(16px + var(--safe-t)) var(--gut) 14px}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
-.crest{width:34px;height:34px;flex:0 0 auto;display:grid;place-items:center;border-radius:50%;
+.icon-crest{width:34px;height:34px;flex:0 0 auto;display:grid;place-items:center;border-radius:50%;
   background:linear-gradient(160deg,#1A212B,#0E1319);border:1px solid var(--goldline)}
-.crest svg{width:17px;height:17px;stroke:var(--gold2);fill:none;stroke-width:1.3}
+.icon-crest svg{width:17px;height:17px;stroke:var(--gold2);fill:none;stroke-width:1.3}
 .brand-txt b{display:block;font-family:var(--f-display);font-size:16px;line-height:1.15;}
 .brand-txt i{display:block;font-style:normal;font-size:9px;color:var(--faint);margin-top:3px}
 .meta-pill{display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:99px;font-variant-numeric:tabular-nums;
@@ -337,7 +337,7 @@ button:focus-visible,.opt:focus-visible{outline:2px solid var(--gold);outline-of
 .worldmap #land path,.worldmap #land{fill:#2B3846;stroke:#0A0C10;stroke-width:.6}
 .worldmap #playable path{fill:#C9A227;fill-opacity:.85;stroke:#0A0C10;stroke-width:1.2;transition:fill .2s}
 .worldmap #playable path:hover{fill:#F0D98C}
-.icon-btn svg,.crest svg{stroke-width:1.5}
+.icon-btn svg,.icon-crest svg{stroke-width:1.5}
 
 /* ---------- v21: layout + fix pack ---------- */
 .tbright{display:flex;align-items:center;gap:8px}
@@ -600,3 +600,7 @@ button:focus-visible,.opt:focus-visible{outline:2px solid var(--gold);outline-of
 @media (prefers-reduced-motion: reduce){
   .worldmap svg #playable g{transition:none}
 }
+
+/* كريست البلد — شبكة ١٩٢، مش شارة الأيقونة */
+.country-crest{width:var(--crest,44px);height:var(--crest,44px);flex:0 0 auto;display:block}
+.country-crest svg{width:100%;height:100%;stroke:none;fill:none}

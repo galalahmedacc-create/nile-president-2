@@ -52,7 +52,12 @@
   window.applyContentPack = function (pack) {
     if (!pack || typeof pack !== 'object') return;
 
-    var decisions = (pack.decisions || []).map(card).filter(function (c) { return c.id && c.opts.length; });
+    /* كروت الحزمة بقت هي المصدر: أي id موجود في COUNTRY_CARDS بيتشال من DECISIONS
+       (كانت ١٨٠ نسخة مكررة بتظلّل كروت الحزمة في مصر) */
+    var inPack = {};
+    var ccAll = window.COUNTRY_CARDS || {};
+    for (var pk in ccAll) for (var pi = 0; pi < ccAll[pk].length; pi++) inPack[ccAll[pk][pi].id] = 1;
+    var decisions = (pack.decisions || []).map(card).filter(function (c) { return c.id && c.opts.length && !inPack[c.id]; });
     if (decisions.length) {
       window.DECISIONS = decisions;
       window.DECISION_INDEX = {};

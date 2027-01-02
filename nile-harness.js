@@ -26,7 +26,7 @@
 const fs = require('fs'), vm = require('vm'), path = require('path');
 
 const GAME_FILES = ['data.js','data2.js','wb.js','countries.js','maps.js','events.js',
-                    'data3.js','content-pack.js','gen.js','adapter.js','balance.js','pack32.js'];
+                    'data3.js','content-pack.js','events-clean.js','gen.js','adapter.js','balance.js','pack32.js'];
 
 function loadGame(enginePath, adapterPath){
   const dir = __dirname;
@@ -86,7 +86,7 @@ function rndPick(st, n){                       // deterministic, separate from t
 }
 
 function pick(G, st, policy, dayIndex){
-  const N = G.NILE, card = N.findCard(st.cur);
+  const N = G.NILE, card = N.findCard(st.cur, st);
   if (!card) return -1;
   const free = card.opts.map((o,i)=>i).filter(i => !N.optionLocked(st, card.opts[i]));
   if (!free.length) return -1;
@@ -126,7 +126,7 @@ function play(G, seed, code, policy, maxSteps){
     const ph = st.phase;
     if (ph === 'over') break;
     if (ph === 'decision'){
-      const card = N.findCard(st.cur);
+      const card = N.findCard(st.cur, st);
       const opts = card ? card.opts : [];
       const free = opts.filter(o => !N.optionLocked(st, o));
       rec.lockedOpts += opts.length - free.length; rec.cards++;

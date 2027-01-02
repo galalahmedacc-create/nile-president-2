@@ -184,7 +184,7 @@
 
   function topbar(showSound) {
     return '<div class="topbar">' +
-      '<div class="brand">' + (HAS_FLAG[C().code] ? '<img class="topflag" src="flags/' + C().code.toLowerCase() + '.png" alt="">' : '<span class="crest">' + ic('crest') + '</span>') +
+      '<div class="brand">' + (HAS_FLAG[C().code] ? '<img class="topflag" src="flags/' + C().code.toLowerCase() + '.png" alt="">' : '<span class="icon-crest">' + ic('crest') + '</span>') +
         '<div class="brand-txt"><b>' + C().ar + '</b><i>مكتب الرئيس</i></div></div>' +
       '<div class="tbright">' +
         '<div class="meta-pill">' + ic('clock', 'width:12px;height:12px;stroke:var(--faint);fill:none;stroke-width:1.4') +
@@ -358,7 +358,7 @@
     var list = allCountries();
     var saved = loadSave();
     return '<div class="screen sel">' +
-      '<div class="topbar"><div class="brand"><span class="crest">' + ic('crest') + '</span>' +
+      '<div class="topbar"><div class="brand"><span class="icon-crest">' + ic('crest') + '</span>' +
         '<div class="brand-txt"><b>حكم البلدان</b><i>لعبة قرارات</i></div></div>' +
         '<button class="icon-btn" data-act="rules" aria-label="قواعد">' + ic('book') + '</button></div>' +
       '<div class="hero">' +

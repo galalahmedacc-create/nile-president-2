@@ -1,0 +1,174 @@
+/* ============================================================================
+   a11y-patch.css — حكم البلدان · 2027-01-02
+   CSS only. No rule here needs app.js to change.
+
+   Load it AFTER the other two sheets:
+     <link rel="stylesheet" href="styles.css">
+     <link rel="stylesheet" href="worldfx.css">
+     <link rel="stylesheet" href="a11y-patch.css">
+
+   1. Text floor: every selector below measured under 11px in the live build
+      (52 declarations / 46 unique selectors). styles.css already defines
+      --fs-min: max(11px,.6875rem), but the <=400px and <=360px blocks override
+      it with hard px, so the HUD drops to 7.5px on the phone the game is built for.
+      This sheet re-applies the floor at every width, last in the cascade.
+   2. Touch targets: .icon-btn is 32x32; a transparent ::after makes the hit area
+      44x44 without moving a pixel of the visual.
+   3. A visible keyboard focus ring (the app has none).
+
+   No colour is touched. Every text colour in the theme already clears 4.5:1
+   on #11151C: --faint 5.88 · --muted 4.71 · --text2 9.78 · --gold 7.54
+   --bad 5.39 · --ok 6.18. Nothing to fix there.
+   ========================================================================== */
+
+:root {
+  --a11y-min: max(11px, .6875rem);
+  --a11y-tap: 44px;
+}
+
+/* ---- 1. text floor ------------------------------------------------------ */
+.brand-txt i,
+.meta-pill,
+.stat .num small,
+.treasury .amt small,
+.who,
+.tag,
+.hint,
+.result .rlabel,
+.d .v small,
+.home .kick,
+.home .fine,
+.elect .kick,
+.gauge .glabels,
+.end .badge,
+.end .cell i,
+.sheet .li .dd,
+.sheet .li .cc span,
+.ccard .mono,
+.ccard .cmeta,
+.ccard .cissues,
+.sel .fine,
+.chart .cv small,
+.chart .cwait,
+.chart .caxis,
+.scount,
+.secttl,
+.rhead .rcount,
+.flagnone,
+.hud2 .cn,
+.hud2 .cv small,
+.hud2 .cst,
+.elect .sub.turn,
+.realfigs span,
+.realfigs i,
+.proj .ptop b,
+.needline,
+.morehint,
+.cfacts .cf i,
+.fine .ver,
+.hud2 .cell.treasury .cst,
+.ticker .txt,
+.resumecard .rhead2 span,
+.resumecard .rlast i,
+.resumecard .rs i,
+.listnote {
+  font-size: var(--a11y-min);
+}
+
+/* the keyboard hint box grows with its label so the glyph still fits */
+.opt .kbd {
+  width: 22px;
+  height: 22px;
+  font-size: var(--a11y-min);
+}
+
+/* the chart's 12 month labels have to stay on one line at 320px */
+.chart .caxis {
+  letter-spacing: -.3px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* a grid cell defaults to min-width:auto, so a nowrap line inside one widens the
+   whole grid and the phone shrinks the page to fit. This keeps the columns at 1fr. */
+.hud2 .cell,
+.hud2 .cell.treasury {
+  min-width: 0;
+}
+
+/* the HUD cell that carries a sentence (treasury tail) keeps its single line */
+.hud2 .cell.treasury .cst {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---- 2. the top bar has to hold 11px text ---------------------------------
+   At 390px the live build's top bar is already 21px wider than the screen
+   (the period pill is clipped at the edge). With the 11px floor it needs ~55px
+   more. Below 430px the pill drops to its own row and wraps inside itself:
+   nothing is hidden, nothing scrolls sideways, the header grows ~16px. */
+@media (max-width: 430px) {
+  .topbar {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .tbright {
+    flex: 1 1 100%;
+    justify-content: space-between;
+    min-width: 0;
+  }
+  .meta-pill {
+    flex: 0 1 auto;
+    min-width: 0;
+    flex-wrap: wrap;
+    white-space: normal;
+    line-height: 1.45;
+  }
+}
+
+/* ---- 3. touch targets ---------------------------------------------------
+   .icon-btn is a 32px circle, under the 44px a thumb needs. The button box
+   becomes 44x44 and pulls 6px back on each side, so the row keeps its exact
+   rhythm; the circle is drawn by ::before at the old 32px. A 44px ::after
+   would have worked visually but it pushed scrollWidth past the screen edge. */
+.icon-btn {
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--a11y-tap);
+  height: var(--a11y-tap);
+  margin: -6px;
+  border: 0;
+  background: transparent;
+}
+
+.icon-btn::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .03);
+  pointer-events: none;
+}
+
+.icon-btn.on::before {
+  border-color: var(--goldline);
+}
+
+.icon-btn > svg {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---- 4. focus ring ------------------------------------------------------ */
+:where(a, button, [tabindex], .opt, .ccard, .rhead, .icon-btn):focus-visible {
+  outline: 2px solid var(--gold2);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ---- reduced motion ----------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .icon-btn::after { transition: none; }
+}
