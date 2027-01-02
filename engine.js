@@ -122,17 +122,27 @@
   }
   function findCard(id, st) {
     if (id === '__bankrupt') return (st && st.bankObj) || root.__bankCard || null;
+    /* الخلط بيغطي كل المسارات: ديك البلد · DECISIONS · CRISES · الحزمة كلها · المولّد.
+       من غيره ٢٥-٣٠٪ من القرارات كانت بتيجي بترتيبها الثابت. */
+    var sd = ((st && st.seed) | 0) + (((st && st.day) | 0) * 7919);
+    /* النسخة الأول، بعدها ensurePlayable، وبعدها الخلط — عشان خيار «أجّل» مايفضلش آخر خانة دايمًا */
+    function out(card) {
+      if (!card) return card;
+      var cp = {}; for (var kk in card) cp[kk] = card[kk];
+      cp.opts = (card.opts || []).slice();
+      return shuffleOpts(ensurePlayable(cp), sd);
+    }
     /* ديك البلد الأول: نفس الـid في data.js كان بيظلّل كارت الحزمة (١٨٠/١٨٠ في مصر) */
     if (st && st.country && root.COUNTRY_CARDS && root.COUNTRY_CARDS[st.country]) {
       var own = byId(root.COUNTRY_CARDS[st.country], id);
-      if (own) return ensurePlayable(shuffleOpts(own, (st.seed | 0) + (st.day | 0) * 7919));
+      if (own) return out(own);
     }
     var hit = byId(root.DECISIONS || [], id) || byId(root.CRISES || [], id);
-    if (hit) return ensurePlayable(hit);
+    if (hit) return out(hit);
     var cc = root.COUNTRY_CARDS || {};
-    for (var k in cc) { hit = byId(cc[k], id); if (hit) return ensurePlayable(hit); }
+    for (var k in cc) { hit = byId(cc[k], id); if (hit) return out(hit); }
     var gc = root.__genCache || {};
-    for (var k2 in gc) { hit = byId(gc[k2], id); if (hit) return ensurePlayable(hit); }
+    for (var k2 in gc) { hit = byId(gc[k2], id); if (hit) return out(hit); }
     return null;
   }
   function findEvent(id) { return byId(root.EVENTS || [], id); }
@@ -645,7 +655,7 @@
   }
 
   root.NILE = {
-    VERSION: 'v21.29',
+    VERSION: 'v21.32',
     TERM_DAYS: TERM_DAYS, TERMS: TERMS, KEYS: KEYS, NAMES: NAMES, NEEDS: NEEDS, ADVISORS: ADVISORS,
     newGame: newGame, drawCard: drawCard, choose: choose, chooseEvent: chooseEvent, advance: advance,
     runElection: runElection, continueFromOutcome: continueFromOutcome, continueFromEvent: continueFromEvent,
