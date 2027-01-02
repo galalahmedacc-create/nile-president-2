@@ -310,7 +310,7 @@
       var idx = (seed + out.length * 7) % pool.length;
       var t = pool.splice(idx, 1)[0];
       out.push({
-        id: code + '_' + t.id, c: code, who: t.who, tag: t.tag, title: t.title,
+        id: code + '_' + t.id, c: code, who: t.who, tag: t.tag, title: t.title, family: t.family,
         body: String(t.body).replace(/\{c\}/g, c.ar).replace(/\{infl\}/g, c.infl).replace(/\{unemp\}/g, c.unemp),
         opts: t.opts
       });
