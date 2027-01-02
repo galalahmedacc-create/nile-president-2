@@ -78,7 +78,7 @@
     var security = 60 - (c.unemp >= 15 ? 6 : 0) - (c.pop > 200000000 ? 2 : 0);
     return {
       p: clamp(people, 42, 70), e: clamp(economy, 40, 74), a: clamp(army, 46, 80),
-      s: clamp(security, 46, 66), r: 55, m: budgetOf(c)
+      s: clamp(security, 46, 66), r: 55, m: Math.max(180, budgetOf(c))
     };
   }
 
@@ -303,7 +303,7 @@
       var k = KEYS[i];
       if (typeof e[k] === 'number') {
         /* ضرر دائم: الاختيار الوحش بيسيب أثر مايترجعش — ده اللي بيدّي اللعبة ذاكرة */
-        if (e[k] < 0) { st.leg = st.leg || {}; st.leg[k] = Math.min(6, (st.leg[k] || 0) + (-e[k]) * 0.23); }
+        if (e[k] < 0) { st.leg = st.leg || {}; st.leg[k] = Math.min(6, (st.leg[k] || 0) + (-e[k]) * 0.20); }
         var v = e[k] > 0 ? e[k] * GAIN : e[k] * LOSS * (st.dmg || 1);
         st[k] = clamp(st[k] + v, 0, 100);
       }
@@ -590,6 +590,12 @@
     }
     if (!st.series) st.series = [];
     st.series.push({ d: st.day, p: Math.round(st.p), e: Math.round(st.e), m: Math.round(st.m) });
+    /* أرضية خزينة في التيرم الأول: بلد بيبدأ بـ120 ودخل 4 ميقدرش يقوم من أسبوع سيئ. */
+    if (st.term <= 1 && st.m < 0 && (st.floorN || 0) < 2) {
+      st.floorN = (st.floorN || 0) + 1;
+      st.m = 0;
+      st.headline = 'الخزينة لمست الصفر — الحكومة غطّت العجز من احتياطي طارئ.';
+    }
     if (st.m < 0) st.e = clamp(st.e - 1.0, 0, 100);
     if (checkEnd(st)) { st.phase = st.mercy ? 'mercy' : 'over'; return; }
     st.negDays = (st.m < 0) ? (st.negDays || 0) + 1 : 0;
@@ -668,7 +674,7 @@
   }
 
   root.NILE = {
-    VERSION: 'v21.47',
+    VERSION: 'v21.48',
     TERM_DAYS: TERM_DAYS, TERMS: TERMS, KEYS: KEYS, NAMES: NAMES, NEEDS: NEEDS, ADVISORS: ADVISORS,
     newGame: newGame, drawCard: drawCard, choose: choose, chooseEvent: chooseEvent, advance: advance,
     runElection: runElection, continueFromOutcome: continueFromOutcome, continueFromEvent: continueFromEvent,
