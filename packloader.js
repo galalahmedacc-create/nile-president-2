@@ -27,7 +27,23 @@
         if (d.events && d.events.length) window.EVENTS = (window.EVENTS || []).concat(d.events);
         if (d.chains && d.chains.length) window.CHAINS = (window.CHAINS || []).concat(d.chains);
       })
-      .catch(function () { cache[code] = null; return loadFull(); });
+      .catch(function () {
+        /* مفيش ملف للبلد: الديك المولّد موجود في gen.js — نبنيه في الذاكرة، صفر تحميل.
+           pack32 الكامل آخر حل بس. */
+        try {
+          var N = window.NILE;
+          if (N && N.genCards) {
+            var deck = N.genCards(code) || [];
+            if (deck.length) {
+              window.COUNTRY_CARDS = window.COUNTRY_CARDS || {};
+              window.COUNTRY_CARDS[code] = deck;
+              window.__PACKLOADED = window.__PACKLOADED || {}; window.__PACKLOADED[code] = 1;
+              return;
+            }
+          }
+        } catch (e) {}
+        cache[code] = null; return loadFull();
+      });
     return cache[code];
   };
 })();
