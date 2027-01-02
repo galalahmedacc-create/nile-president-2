@@ -890,7 +890,7 @@
   function startNew(code) {
     closeSheet();
     code = code || 'EG';
-    if (window.loadCountryPack && !(window.COUNTRY_CARDS && window.COUNTRY_CARDS[code])) {
+    if (window.loadCountryPack && !(window.__PACKLOADED && window.__PACKLOADED[code])) {
       var go = function () { startNew2(code); };
       window.loadCountryPack(code).then(go, go);
       return;

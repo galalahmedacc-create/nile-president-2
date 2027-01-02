@@ -15,13 +15,15 @@
     return full;
   }
   window.loadCountryPack = function (code) {
-    if (has(code)) return Promise.resolve();
+    /* ملاحظة: countries.js بيحط ٢-٣ كروت لكل بلد متاح كبداية — مش ديك.
+       فمانستخدمش وجود المفتاح كشرط، لازم نجيب الحزمة الحقيقية. */
     if (cache[code]) return cache[code];
     cache[code] = fetch('pack/' + code + '.json', { cache: 'force-cache' })
       .then(function (r) { if (!r.ok) throw new Error('pack ' + code); return r.json(); })
       .then(function (d) {
         window.COUNTRY_CARDS = window.COUNTRY_CARDS || {};
         window.COUNTRY_CARDS[code] = d.decisions || [];
+        window.__PACKLOADED = window.__PACKLOADED || {}; window.__PACKLOADED[code] = 1;
         if (d.events && d.events.length) window.EVENTS = (window.EVENTS || []).concat(d.events);
         if (d.chains && d.chains.length) window.CHAINS = (window.CHAINS || []).concat(d.chains);
       })
