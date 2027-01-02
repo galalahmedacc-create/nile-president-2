@@ -687,7 +687,7 @@
     }).catch(function () { box.style.display = 'none'; });
   }
 
-  var WORLD0 = [-1001, -508, 2002, 1016], worldAnim = null;
+  var WORLD0 = [-1001, -508, 2002, 1016], worldAnim = null, BBCACHE = {};
   function worldSvg() { var b = document.getElementById('worldmap'); return b ? b.querySelector('svg') : null; }
   function flyTo(code) {
     var svg = worldSvg(); if (!svg) return;
@@ -696,8 +696,9 @@
     Array.prototype.forEach.call(svg.querySelectorAll('#playable g'), function (x) { x.classList.remove('on'); });
     if (!g) { animateBox(svg, WORLD0); return; }
     g.classList.add('on');
-    var bb;
-    try { bb = g.getBBox(); } catch (e) { return; }
+    /* getBBox مرة واحدة لكل بلد — كل نداء بيعمل reflow، والنتيجة ثابتة */
+    var bb = BBCACHE[code];
+    if (!bb) { try { bb = BBCACHE[code] = g.getBBox(); } catch (e) { return; } }
     var pad = Math.max(bb.width, bb.height) * 1.9 + 60;
     animateBox(svg, [bb.x + bb.width / 2 - pad, bb.y + bb.height / 2 - pad * 0.62, pad * 2, pad * 1.24]);
   }

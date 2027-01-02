@@ -593,3 +593,10 @@ button:focus-visible,.opt:focus-visible{outline:2px solid var(--gold);outline-of
 .brand{ min-width:0; }
 .tbright{ flex:0 0 auto; }
 .meta-pill{ flex:0 0 auto; }
+
+/* حركة الخريطة: الانتقال على الـviewBox هو اللي بيعمل الزوم، وده بيدّي الـg انتقال ناعم */
+.worldmap svg #playable g{transition:opacity .25s ease, transform .25s ease;transform-origin:center}
+.worldmap svg #playable g.on{opacity:1}
+@media (prefers-reduced-motion: reduce){
+  .worldmap svg #playable g{transition:none}
+}
