@@ -31,9 +31,9 @@
         /* مفيش ملف للبلد: الديك المولّد موجود في gen.js — نبنيه في الذاكرة، صفر تحميل.
            pack32 الكامل آخر حل بس. */
         try {
-          var N = window.NILE;
-          if (N && N.genCards) {
-            var deck = N.genCards(code) || [];
+          var G = window.genCards || (window.NILE && window.NILE.genCards);
+          if (G) {
+            var deck = G(code) || [];
             if (deck.length) {
               window.COUNTRY_CARDS = window.COUNTRY_CARDS || {};
               window.COUNTRY_CARDS[code] = deck;
