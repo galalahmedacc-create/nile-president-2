@@ -889,6 +889,15 @@
 
   function startNew(code) {
     closeSheet();
+    code = code || 'EG';
+    if (window.loadCountryPack && !(window.COUNTRY_CARDS && window.COUNTRY_CARDS[code])) {
+      var go = function () { startNew2(code); };
+      window.loadCountryPack(code).then(go, go);
+      return;
+    }
+    startNew2(code);
+  }
+  function startNew2(code) {
     S = N.newGame(undefined, code || 'EG'); prevStats = null; clearSave(); render();
     try { history.pushState({ g: 1 }, '', location.pathname); } catch (e) {}
     var seen = false;
