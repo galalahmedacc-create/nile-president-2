@@ -562,3 +562,34 @@ button:focus-visible,.opt:focus-visible{outline:2px solid var(--gold);outline-of
   color: var(--muted);
   border-color: var(--goldline);
 }
+/* حكم البلدان — باتش الوصولية v2
+   يتضاف في آخر styles.css. مفيش كلاس جديد، بس قيم على المتغيرات والكلاسات الموجودة. */
+
+:root{
+  /* كان #59616C = 2.9-3.1:1 على الخلفية. ده 6.3:1 على --bg و5.95:1 على --surface */
+  --faint:#8A939F;
+  /* أرضية حجم النص: بيتبع حجم الجذر، وما ينزلش تحت 11px */
+  --fs-min:max(11px, .6875rem);
+  --fs-min2:max(12px, .75rem);
+}
+
+/* أرضية النص الوظيفي — بنفس قوة السِلكتور الأصلي أو أقوى */
+.hud2 .cst, .hud2 .cv small, .hud2 .ctop small, .hud2 .cn{ font-size:var(--fs-min); }
+.cst, .hint, .tag, .fine,
+.realfigs i, .ctop small, .cv small, .cmeta, .cissues, .li .dd, .d .n, .d .v,
+.rl span, .caxis span, .stat .num small, .chart .cv small, .end .badge,
+.realfigs b, .treasury .amt small{
+  font-size:var(--fs-min);
+}
+.ctop .cn{ font-size:var(--fs-min2); }
+
+/* مساحة لمس 44×44 لأزرار الشريط العلوي من غير ما الشكل يكبر
+   (الشكل 32px زي ما هو، والمنطقة اللي بتلمس 44px) */
+.icon-btn{ position:relative; }
+.icon-btn::after{ content:''; position:absolute; inset:-6px; border-radius:50%; }
+
+/* الشريط العلوي: كبسولة اليوم تفضل بحجمها الأصلي (تباينها اتصلح من --faint)،
+   والاسم ما يتقصش */
+.brand{ min-width:0; }
+.tbright{ flex:0 0 auto; }
+.meta-pill{ flex:0 0 auto; }

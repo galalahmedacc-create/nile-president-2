@@ -1267,3 +1267,455 @@ html.wf-paused .wf-live { animation-play-state: paused !important; }
   .wf-count-n { font-size: 46px; }
   .wf-seats i { width: 6px; height: 6px; }
 }
+
+/* ==========================================================================
+   12. run card
+   ========================================================================== */
+
+.wf-cardshow {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--wf-z) + 200);
+  display: grid;
+  grid-template-rows: 1fr auto;
+  place-items: center;
+  gap: 14px;
+  padding: 20px;
+  background: rgba(4, 6, 9, .93);
+}
+.wf-cardimg {
+  max-width: 100%;
+  max-height: 74vh;
+  border-radius: 14px;
+  box-shadow: 0 26px 70px rgba(0, 0, 0, .65), 0 0 0 1px rgba(198, 161, 91, .18);
+}
+.wf-cardbar { display: flex; gap: 10px; }
+.wf-cardsave,
+.wf-cardclose {
+  display: inline-block;
+  padding: 10px 20px;
+  border: 1px solid var(--wf-goldline);
+  border-radius: 10px;
+  background: rgba(198, 161, 91, .08);
+  color: var(--wf-gold2);
+  font-family: var(--wf-ui);
+  font-size: 13px;
+  line-height: 1.4;
+  text-decoration: none;
+}
+.wf-cardclose { border-color: var(--wf-line2); color: var(--wf-text2); background: rgba(255, 255, 255, .03); }
+
+/* ==========================================================================
+   13. year report
+   ========================================================================== */
+
+.wf-year {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--wf-z) + 50);
+  display: grid;
+  place-items: end center;
+  background: rgba(4, 6, 9, .74);
+  opacity: 0;
+  transition: opacity .3s var(--wf-ease);
+}
+.wf-year.is-in { opacity: 1; }
+.wf-year.is-out { opacity: 0; }
+
+.wf-year-panel {
+  width: 100%;
+  max-width: 430px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 20px 18px calc(16px + env(safe-area-inset-bottom, 0px));
+  border: 1px solid var(--wf-line2);
+  border-bottom: 0;
+  border-radius: 18px 18px 0 0;
+  background: linear-gradient(180deg, #10161D, #0A0F15 70%, #080C11);
+  box-shadow: 0 -20px 60px rgba(0, 0, 0, .6);
+  transform: translateY(22px);
+  transition: transform .4s var(--wf-ease-out);
+}
+.wf-year.is-in .wf-year-panel { transform: translateY(0); }
+.wf-year.is-out .wf-year-panel { transform: translateY(22px); }
+
+.wf-year-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--wf-line);
+}
+.wf-year-kicker {
+  font-family: var(--wf-ui);
+  font-size: 10.5px;
+  color: var(--wf-gold);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.wf-year-kicker::after {
+  content: '';
+  width: 3px; height: 3px;
+  background: currentColor;
+  transform: rotate(45deg);
+  opacity: .7;
+}
+.wf-year-y {
+  font-family: var(--wf-display);
+  font-size: 26px;
+  line-height: 1;
+  color: var(--wf-gold2);
+  font-variant-numeric: tabular-nums;
+}
+.wf-year-country {
+  font-family: var(--wf-display);
+  font-size: 22px;
+  color: var(--wf-text);
+  margin-top: 12px;
+}
+.wf-year-rows { margin-top: 12px; display: grid; gap: 11px; }
+.wf-year-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  grid-template-areas: 'label value delta' 'bar bar bar';
+  align-items: center;
+  gap: 4px 10px;
+}
+.wf-year-l { grid-area: label; font-family: var(--wf-ui); font-size: 11.5px; color: var(--wf-text2); }
+.wf-year-v { grid-area: value; font-family: var(--wf-ui); font-size: 13px; color: var(--wf-text); font-variant-numeric: tabular-nums; }
+.wf-year-d {
+  grid-area: delta;
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: var(--wf-ui);
+  font-size: 9.5px;
+  font-style: normal;
+  padding: 1px 6px 2px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, .05);
+}
+.wf-year-d.is-good { color: #9FD9B6; background: rgba(88, 165, 126, .14); }
+.wf-year-d.is-bad { color: #E6AA9B; background: rgba(192, 121, 106, .15); }
+.wf-year-d.is-flat { color: var(--wf-faint); }
+.wf-year-bar { grid-area: bar; }
+
+.wf-year-chart { margin-top: 16px; }
+.wf-year-spark { display: block; width: 100%; height: 64px; }
+.wf-year-line { fill: none; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 600; stroke-dashoffset: 600; animation: wfDraw 1100ms var(--wf-ease-out) 260ms forwards; }
+.wf-year-area { opacity: .10; }
+.wf-year-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-family: var(--wf-ui);
+  font-size: 9px;
+  color: var(--wf-faint);
+}
+
+.wf-year-dec {
+  margin-top: 16px;
+  padding: 11px 12px;
+  border: 1px solid var(--wf-line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .02);
+}
+.wf-year-dec b {
+  display: block;
+  font-family: var(--wf-ui);
+  font-size: 9.5px;
+  color: var(--wf-gold);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.wf-year-dec span { display: block; font-size: 12.5px; line-height: 1.75; color: var(--wf-text2); }
+.wf-year-dec em { display: block; margin-top: 4px; font-style: normal; font-size: 11px; color: var(--wf-muted); }
+
+.wf-year-verdict {
+  margin-top: 14px;
+  font-family: var(--wf-display);
+  font-size: 18px;
+  color: var(--wf-gold2);
+  text-align: center;
+}
+
+.wf-year-close {
+  width: 100%;
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid var(--wf-goldline);
+  border-radius: 10px;
+  background: rgba(198, 161, 91, .08);
+  color: var(--wf-gold2);
+  font-family: var(--wf-ui);
+  font-size: 13px;
+}
+
+/* ==========================================================================
+   8b. scene — dismissing a minister
+   ========================================================================== */
+
+.wf-dm-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  width: min(320px, calc(100vw - 56px));
+  padding: 24px 20px 22px;
+  border: 1px solid var(--wf-line2);
+  border-radius: 14px;
+  background: linear-gradient(172deg, #141A23, #0E1319 68%, #0B1015);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .04);
+  text-align: center;
+  opacity: 0;
+  transform: translate(-50%, -50%) translateY(16px) scale(.985);
+}
+.wf-scene--dismiss.is-in .wf-dm-card,
+.wf-scene--vote.is-in .wf-dm-card { animation: wfPanelIn 560ms var(--wf-ease-out) 60ms forwards; }
+
+.wf-dm-card > .wf-kicker { display: flex; justify-content: center; }
+.wf-dm-wrap { position: relative; display: inline-block; margin-top: 10px; }
+.wf-dm-name {
+  font-family: var(--wf-display);
+  font-size: 30px;
+  line-height: 1.5;
+  color: #FBF8F1;
+  display: block;
+}
+.wf-dm-strike {
+  position: absolute;
+  left: -8px;
+  right: -8px;
+  top: 46%;
+  width: calc(100% + 16px);
+  height: 10px;
+  overflow: visible;
+}
+.wf-dm-line {
+  stroke: var(--wf-bad);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-dasharray: 220;
+  stroke-dashoffset: 220;
+  filter: drop-shadow(0 0 6px rgba(192, 121, 106, .55));
+}
+.wf-scene--dismiss.is-in .wf-dm-line { animation: wfDraw 440ms var(--wf-ease-out) 620ms forwards; }
+
+.wf-dm-role {
+  margin-top: 8px;
+  font-family: var(--wf-ui);
+  font-size: 11px;
+  color: var(--wf-gold);
+}
+.wf-dm-reason {
+  margin-top: 12px;
+  font-family: var(--wf-ui);
+  font-size: 12px;
+  line-height: 1.85;
+  color: var(--wf-text2);
+}
+.wf-dm-stamp {
+  margin-top: 16px;
+  border-color: var(--wf-bad);
+  color: #E0A192;
+}
+.wf-scene--dismiss.is-in .wf-dm-stamp { animation: wfRes 620ms cubic-bezier(.18, 1.5, .36, 1) 1020ms forwards; }
+
+/* ==========================================================================
+   8c. scene — a parliament vote
+   ========================================================================== */
+
+.wf-vt-title {
+  font-family: var(--wf-display);
+  font-size: 20px;
+  line-height: 1.5;
+  color: #FBF8F1;
+  margin: 12px 0 0;
+  font-weight: 700;
+}
+.wf-vt-tally {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+  font-family: var(--wf-display);
+  font-size: 26px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+}
+.wf-vt-tally b { color: #9FD9B6; font-weight: 700; }
+.wf-vt-tally i { color: #E6AA9B; font-style: normal; font-weight: 700; }
+.wf-vt-slash { color: var(--wf-faint); font-size: 18px; }
+
+.wf-vt-grid {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 4px;
+  margin-top: 16px;
+}
+.wf-vt-grid i {
+  aspect-ratio: 1;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, .06);
+  transform: scale(.5);
+  opacity: 0;
+}
+.wf-vt-grid i.ay { background: var(--wf-ok); box-shadow: 0 0 5px rgba(88, 165, 126, .35); }
+.wf-vt-grid i.no { background: var(--wf-bad); box-shadow: 0 0 5px rgba(192, 121, 106, .35); }
+.wf-scene--vote.is-in .wf-vt-grid i { animation: wfSeat 360ms var(--wf-ease-out) forwards; }
+
+.wf-vt-lbl {
+  margin-top: 9px;
+  font-family: var(--wf-ui);
+  font-size: 9.5px;
+  color: var(--wf-faint);
+}
+.wf-vt-verdict { margin-top: 14px; }
+.wf-dm-card.is-fail .wf-vt-verdict { border-color: var(--wf-bad); color: #E0A192; }
+.wf-scene--vote.is-in .wf-vt-verdict { animation: wfRes 600ms cubic-bezier(.18, 1.5, .36, 1) 1100ms forwards; }
+
+/* ==========================================================================
+   8d. scenes — resignation, dissolution, state of emergency
+   ========================================================================== */
+
+.wf-scene--resign.is-in .wf-dm-card,
+.wf-scene--dissolve.is-in .wf-dm-card,
+.wf-scene--emergency.is-in .wf-dm-card { animation: wfPanelIn 560ms var(--wf-ease-out) 60ms forwards; }
+
+/* resignation -------------------------------------------------------------- */
+.wf-rs-name {
+  margin: 10px 0 0;
+  font-family: var(--wf-display);
+  font-size: 27px;
+  line-height: 1.55;
+  font-weight: 400;
+  color: #FBF8F1;
+}
+.wf-rs-sign { display: block; width: 100%; height: 52px; margin-top: 12px; overflow: visible; }
+.wf-rs-ink {
+  stroke: #E9DFC8;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 320;
+  stroke-dashoffset: 320;
+}
+.wf-scene--resign.is-in .wf-rs-ink { animation: wfSign 800ms cubic-bezier(.4, .05, .25, 1) 300ms forwards; }
+@keyframes wfSign { to { stroke-dashoffset: 0; } }
+.wf-rs-rule {
+  height: 1px;
+  margin: 0 0 12px;
+  background: var(--wf-line2);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+.wf-scene--resign.is-in .wf-rs-rule { animation: wfRule 360ms var(--wf-ease-out) 1040ms forwards; }
+@keyframes wfRule { to { transform: scaleX(1); } }
+.wf-rs-stamp { margin-top: 14px; }
+.wf-scene--resign.is-in .wf-rs-stamp { animation: wfRes 620ms cubic-bezier(.18, 1.5, .36, 1) 1180ms forwards; }
+
+/* dissolution -------------------------------------------------------------- */
+.wf-ds-grid { margin-top: 18px; }
+.wf-ds-grid i { opacity: 1; transform: scale(1); background: rgba(255, 255, 255, .06); border: 1px solid rgba(198, 161, 91, .16); }
+.wf-ds-grid i.ay { background: var(--wf-gold); box-shadow: 0 0 5px rgba(198, 161, 91, .3); }
+.wf-scene--dissolve.is-in .wf-ds-grid i { animation: wfSeatOut 620ms var(--wf-ease-out) forwards; }
+@keyframes wfSeatOut {
+  0%   { opacity: 1; transform: scale(1); }
+  40%  { opacity: 1; transform: scale(1.1); background: var(--wf-bad); box-shadow: 0 0 8px rgba(192, 121, 106, .6); }
+  100% { opacity: .3; transform: scale(.62); background: rgba(255, 255, 255, .03); box-shadow: none; }
+}
+.wf-ds-tear { display: block; width: calc(100% + 8px); height: 10px; margin: 12px -4px 0; overflow: visible; }
+.wf-ds-tearline {
+  stroke: var(--wf-bad);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 220;
+  stroke-dashoffset: 220;
+}
+.wf-scene--dissolve.is-in .wf-ds-tearline { animation: wfDraw 520ms var(--wf-ease-out) 900ms forwards; }
+.wf-ds-lbl {
+  margin-top: 10px;
+  font-family: var(--wf-ui);
+  font-size: 9.5px;
+  color: var(--wf-faint);
+  font-variant-numeric: tabular-nums;
+}
+.wf-ds-stamp { margin-top: 12px; border-color: var(--wf-bad); color: #E0A192; }
+.wf-scene--dissolve.is-in .wf-ds-stamp { animation: wfRes 620ms cubic-bezier(.18, 1.5, .36, 1) 1150ms forwards; }
+
+/* state of emergency ------------------------------------------------------- */
+.wf-em-band {
+  position: absolute;
+  inset: -20% 0;
+  z-index: 1;
+  pointer-events: none;
+  background: repeating-linear-gradient(115deg, rgba(192, 121, 106, .15) 0 14px, transparent 14px 40px);
+  transform: translateY(-100%);
+}
+.wf-scene--emergency.is-in .wf-em-band { animation: wfBand 1000ms cubic-bezier(.3, .7, .2, 1) 120ms forwards; }
+@keyframes wfBand { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+
+.wf-em-rings {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  width: 220px;
+  height: 220px;
+  margin: -110px 0 0 -110px;
+  pointer-events: none;
+}
+.wf-em-rings::before,
+.wf-em-rings::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(192, 121, 106, .55);
+  border-radius: 50%;
+  opacity: 0;
+}
+.wf-scene--emergency.is-in .wf-em-rings::before { animation: wfRing 1400ms ease-out 280ms 2; }
+.wf-scene--emergency.is-in .wf-em-rings::after { animation: wfRing 1400ms ease-out 980ms 2; }
+@keyframes wfRing {
+  0%   { opacity: .85; transform: scale(.55); }
+  100% { opacity: 0; transform: scale(1.45); }
+}
+
+.wf-em-card { z-index: 3; border-color: rgba(192, 121, 106, .4); }
+.wf-dm-card .wf-em-kicker { color: #E0A192; }
+.wf-em-title {
+  margin: 10px 0 0;
+  font-family: var(--wf-display);
+  font-size: 33px;
+  line-height: 1.45;
+  font-weight: 700;
+  color: #F6E7E2;
+}
+.wf-em-sub {
+  margin-top: 8px;
+  font-family: var(--wf-ui);
+  font-size: 12.5px;
+  line-height: 1.9;
+  color: var(--wf-text2);
+}
+.wf-em-days {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 12px;
+  font-family: var(--wf-display);
+  color: #E0A192;
+}
+.wf-em-days b { font-size: 24px; font-variant-numeric: tabular-nums; }
+.wf-em-days small { font-family: var(--wf-ui); font-size: 11px; color: var(--wf-faint); }
+.wf-em-stamp { border-color: var(--wf-bad); color: #E0A192; }
+.wf-scene--emergency.is-in .wf-em-stamp { animation: wfRes 620ms cubic-bezier(.18, 1.5, .36, 1) 900ms forwards; }
+
+/* reduced motion: keep the meaning, drop the decoration -------------------- */
+.wf-reduced .wf-em-band { animation: none; transform: none; opacity: .4; }
+.wf-reduced .wf-em-rings { display: none; }

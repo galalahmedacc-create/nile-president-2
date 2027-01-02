@@ -92,6 +92,11 @@
  *  data: power    {country, code, sub, kicker}
  *        term     {country, term, sub, title}
  *        election {won, pct, seats, total, title}
+ *        dismiss  {name, role, reason, stamp, kicker}
+ *        vote     {title, ayes, nays, total, passed, kicker}
+ *        resign   {name, role, reason, stamp, kicker}
+ *        dissolve {title, total, stamp, kicker}
+ *        emergency{title, sub, days, stamp, kicker}
  *        game     {win, title, sub, score}
  *
  *  WorldFX.numbers.bind(el, {flash=true, good='up'|'down', dur})
@@ -124,7 +129,7 @@
 
   if (W.WorldFX && W.WorldFX.version) return;   // never double-install
 
-  var VERSION = '1.0.0';
+  var VERSION = '1.8.0';
   var NS = 'http://www.w3.org/2000/svg';
   var uidN = 0;
 
@@ -651,6 +656,17 @@
       if (rec) rec.root.classList.toggle('is-active', !!on);
     }
 
+    function untrack(el2) {
+      var rec = find(el2);
+      if (!rec) return;
+      if (rec.raf) Loop.remove(rec.raf);
+      if (rec.mo) rec.mo.disconnect();
+      if (rec.ro) rec.ro.disconnect();
+      rec.el.classList.remove('wf-bar', 'wf-bar-host');
+      if (rec.mode === 'adopt' && rec.fill) rec.fill.classList.remove('wf-fill');
+      tracked.splice(tracked.indexOf(rec), 1);
+    }
+
     function destroyAll() {
       tracked.forEach(function (r) {
         if (r.raf) Loop.remove(r.raf);
@@ -662,7 +678,7 @@
       tracked.length = 0;
     }
 
-    return { track: track, set: set, active: active, destroyAll: destroyAll };
+    return { track: track, set: set, active: active, untrack: untrack, destroyAll: destroyAll, _list: tracked };
   })();
 
   /* ==========================================================================
@@ -744,7 +760,7 @@
      ========================================================================== */
 
   var Scenes = (function () {
-    var host = null, current = null, gate = null, skipped = false;
+    var host = null, current = null, gate = null, skipped = false, plays = 0;
 
     function stage() {
       if (host && host.parentNode) return host;
@@ -919,6 +935,144 @@
         };
       },
 
+      /* ---------- a minister is dismissed -------------------------------- */
+      dismiss: function (o) {
+        var root = el('div', 'wf-scene wf-scene--dismiss');
+        root.appendChild(el('div', 'wf-veil is-ink'));
+        var card = el('div', 'wf-dm-card');
+        card.appendChild(el('div', 'wf-kicker', { text: o.kicker || 'قرار رئاسي' }));
+        var wrap = el('div', 'wf-dm-wrap');
+        wrap.appendChild(el('span', 'wf-dm-name', { text: o.name || '' }));
+        var strike = sv('svg', { 'class': 'wf-dm-strike', viewBox: '0 0 100 10', preserveAspectRatio: 'none' });
+        strike.appendChild(sv('line', { x1: '2', y1: '5.6', x2: '98', y2: '4.4', 'class': 'wf-dm-line' }));
+        wrap.appendChild(strike);
+        card.appendChild(wrap);
+        if (o.role) card.appendChild(el('div', 'wf-dm-role', { text: o.role }));
+        if (o.reason) card.appendChild(el('div', 'wf-dm-reason', { text: o.reason }));
+        card.appendChild(el('div', 'wf-res wf-dm-stamp', { text: o.stamp || 'إقالة' }));
+        root.appendChild(card);
+        if (state.level > 0) root.appendChild(dust(state.level > 1 ? 10 : 6));
+        return { el: root, inMs: 640, holdMs: 760, outMs: 560 };
+      },
+
+      /* ---------- a parliament vote -------------------------------------- */
+      vote: function (o) {
+        var total = o.total || 40;
+        var ayes = clamp(o.ayes != null ? o.ayes : Math.round(total * 0.62), 0, total);
+        var nays = clamp(o.nays != null ? o.nays : total - ayes, 0, total);
+        var passed = o.passed != null ? !!o.passed : ayes > total / 2;
+        var root = el('div', 'wf-scene wf-scene--vote');
+        root.appendChild(el('div', 'wf-veil is-ink'));
+        var card = el('div', 'wf-dm-card');
+        card.appendChild(el('div', 'wf-kicker', { text: o.kicker || 'تصويت البرلمان' }));
+        if (o.title) card.appendChild(el('h2', 'wf-vt-title', { text: o.title }));
+        var tally = el('div', 'wf-vt-tally');
+        var yes = el('b', null, { text: '0' });
+        var no = el('i', null, { text: '0' });
+        tally.appendChild(yes);
+        tally.appendChild(el('span', 'wf-vt-slash', { text: '/' }));
+        tally.appendChild(no);
+        card.appendChild(tally);
+        var grid = el('div', 'wf-vt-grid');
+        for (var i = 0; i < total; i++) {
+          var cell = el('i', i < ayes ? 'ay' : (i < ayes + nays ? 'no' : ''));
+          cell.style.animationDelay = (140 + i * 20) + 'ms';
+          grid.appendChild(cell);
+        }
+        card.appendChild(grid);
+        card.appendChild(el('div', 'wf-vt-lbl', { text: (o.ayesLabel || 'مع') + ' · ' + (o.naysLabel || 'ضد') }));
+        card.appendChild(el('div', 'wf-res wf-vt-verdict', { text: passed ? (o.passText || 'أُقرّ') : (o.failText || 'رُفض') }));
+        if (!passed) card.classList.add('is-fail');
+        root.appendChild(card);
+
+        var raf = null;
+        return {
+          el: root, inMs: 620, holdMs: 900, outMs: 620,
+          onIn: function () {
+            var t0 = now(), dur = state.reduced ? 1 : 140 + total * 20 + 240;
+            raf = Loop.add(function () {
+              var t = clamp((now() - t0) / dur, 0, 1);
+              var e = 1 - Math.pow(1 - t, 2.2);
+              yes.textContent = String(Math.round(ayes * e));
+              no.textContent = String(Math.round(nays * e));
+              if (t >= 1) { Loop.remove(raf); raf = null; }
+            });
+          },
+          onOut: function () { if (raf) { Loop.remove(raf); raf = null; } },
+          kill: function () { if (raf) { Loop.remove(raf); raf = null; } }
+        };
+      },
+
+      /* ---------- the president resigns ---------------------------------- */
+      resign: function (o) {
+        var root = el('div', 'wf-scene wf-scene--resign');
+        root.appendChild(el('div', 'wf-veil is-ink'));
+        var card = el('div', 'wf-dm-card wf-rs-card');
+        card.appendChild(el('div', 'wf-kicker', { text: o.kicker || 'خطاب استقالة' }));
+        card.appendChild(el('h2', 'wf-rs-name', { text: o.name || '' }));
+        if (o.role) card.appendChild(el('div', 'wf-dm-role', { text: o.role }));
+        var sign = sv('svg', { 'class': 'wf-rs-sign', viewBox: '0 0 200 54', preserveAspectRatio: 'none' });
+        sign.appendChild(sv('path', {
+          'class': 'wf-rs-ink', fill: 'none',
+          d: 'M194 18 C 180 30, 168 12, 158 24 C 140 46, 134 22, 122 32 C 108 44, 104 20, 92 30 C 80 40, 70 4, 62 26 S 54 52, 40 34 C 34 8, 22 8, 6 40'
+        }));
+        card.appendChild(sign);
+        card.appendChild(el('div', 'wf-rs-rule'));
+        if (o.reason) card.appendChild(el('div', 'wf-dm-reason', { text: o.reason }));
+        card.appendChild(el('div', 'wf-res wf-rs-stamp', { text: o.stamp || 'استقالة' }));
+        root.appendChild(card);
+        return { el: root, inMs: 640, holdMs: 1200, outMs: 620 };
+      },
+
+      /* ---------- parliament dissolved ------------------------------------ */
+      dissolve: function (o) {
+        var total = o.total || 40;
+        var root = el('div', 'wf-scene wf-scene--dissolve');
+        root.appendChild(el('div', 'wf-veil is-ink'));
+        var card = el('div', 'wf-dm-card wf-ds-card');
+        card.appendChild(el('div', 'wf-kicker', { text: o.kicker || 'قرار جمهوري' }));
+        card.appendChild(el('h2', 'wf-vt-title', { text: o.title || 'حل مجلس النواب' }));
+        var grid = el('div', 'wf-vt-grid wf-ds-grid');
+        for (var i = 0; i < total; i++) {
+          var c = el('i', 'ay');
+          var d = Math.abs(i - (total - 1) / 2);
+          c.style.animationDelay = (140 + d * 30) + 'ms';
+          grid.appendChild(c);
+        }
+        card.appendChild(grid);
+        var tear = sv('svg', { 'class': 'wf-ds-tear', viewBox: '0 0 100 10', preserveAspectRatio: 'none' });
+        tear.appendChild(sv('path', {
+          'class': 'wf-ds-tearline', fill: 'none',
+          d: 'M0 5 L8 3.6 L16 6 L24 4 L32 6.2 L40 4.4 L48 6 L56 4.2 L64 6.2 L72 4.2 L80 6 L88 4 L96 5.8 L100 5'
+        }));
+        card.appendChild(tear);
+        card.appendChild(el('div', 'wf-ds-lbl', { text: total + ' مقعدًا · المجلس مُنحلّ' }));
+        card.appendChild(el('div', 'wf-res wf-ds-stamp', { text: o.stamp || 'حل المجلس' }));
+        root.appendChild(card);
+        return { el: root, inMs: 620, holdMs: 1200, outMs: 620 };
+      },
+
+      /* ---------- state of emergency -------------------------------------- */
+      emergency: function (o) {
+        var root = el('div', 'wf-scene wf-scene--emergency');
+        root.appendChild(el('div', 'wf-veil is-ink'));
+        root.appendChild(el('div', 'wf-em-band'));
+        root.appendChild(el('div', 'wf-em-rings'));
+        var card = el('div', 'wf-dm-card wf-em-card');
+        card.appendChild(el('div', 'wf-kicker wf-em-kicker', { text: o.kicker || 'قرار جمهوري' }));
+        card.appendChild(el('h2', 'wf-em-title', { text: o.title || 'حالة طوارئ' }));
+        if (o.sub) card.appendChild(el('div', 'wf-em-sub', { text: o.sub }));
+        if (o.days != null) {
+          var d = el('div', 'wf-em-days');
+          d.appendChild(el('b', null, { text: String(o.days) }));
+          d.appendChild(el('small', null, { text: 'يومًا' }));
+          card.appendChild(d);
+        }
+        card.appendChild(el('div', 'wf-res wf-em-stamp', { text: o.stamp || 'طوارئ' }));
+        root.appendChild(card);
+        return { el: root, inMs: 620, holdMs: 1400, outMs: 600 };
+      },
+
       /* ---------- game end ------------------------------------------------ */
       game: function (o) {
         var win = o.win !== false;
@@ -985,6 +1139,7 @@
       if (typeof data === 'function') { work = data; data = {}; }
       data = data || {};
       if (!BUILDERS[kind]) return Promise.reject(new Error('worldfx: unknown scene "' + kind + '"'));
+      plays++;
       if (state.reduced) return calm(kind, data, work);
       if (current) current.cancel();
       skipped = false;
@@ -1034,7 +1189,7 @@
       host = null;
     }
 
-    return { play: play, skip: skip, destroy: destroy, busy: function () { return !!current; } };
+    return { play: play, skip: skip, destroy: destroy, busy: function () { return !!current; }, plays: function () { return plays; } };
   })();
 
   /* ==========================================================================
@@ -1995,6 +2150,587 @@
     };
   })();
 
+
+  /* ==========================================================================
+     9b. the run card — a shareable end-of-game image, drawn on canvas
+     ========================================================================== */
+
+  var Card = (function () {
+    var W_ = 1080, H_ = 1350;
+    var fontP = null, fontReady = false;
+
+    /* the card's Arabic face is embedded (OFL subset), so the image is identical
+       on every phone. It is fetched once, the first time a card is opened. */
+    function loadFont(url) {
+      if (fontP) return fontP;
+      fontP = new Promise(function (res) {
+        var use = function () {
+          if (!W.WFX_FONT_AR) { res(false); return; }
+          if (!D.getElementById('wf-ar-face')) {
+            var st = D.createElement('style');
+            st.id = 'wf-ar-face';
+            st.textContent = '@font-face{font-family:"wf-ar";src:url(' + W.WFX_FONT_AR + ') format("woff");' +
+              'font-weight:100 900;font-style:normal;font-display:block}';
+            D.head.appendChild(st);
+          }
+          if (D.fonts && D.fonts.load) {
+            D.fonts.load('700 92px "wf-ar"').then(function () {
+              fontReady = D.fonts.check('700 92px "wf-ar"');
+              res(fontReady);
+            }).catch(function () { res(false); });
+          } else { fontReady = true; res(true); }
+        };
+        if (W.WFX_FONT_AR) { use(); return; }
+        if (!url) { res(false); return; }
+        var sc = D.createElement('script');
+        sc.src = url;
+        sc.onload = use;
+        sc.onerror = function () { res(false); };
+        D.head.appendChild(sc);
+      });
+      return fontP;
+    }
+
+    function css(name, fallback) {
+      var v = W.getComputedStyle(D.documentElement).getPropertyValue(name);
+      v = (v || '').trim();
+      return v || fallback;
+    }
+
+    function rr(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function grain(ctx) {
+      var n = D.createElement('canvas');
+      n.width = 120; n.height = 150;
+      var g = n.getContext('2d');
+      var img = g.createImageData(120, 150);
+      var seed = 1337;
+      for (var i = 0; i < img.data.length; i += 4) {
+        seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+        var v = (seed >> 16) & 255;
+        img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+        img.data[i + 3] = 7;
+      }
+      g.putImageData(img, 0, 0);
+      ctx.save();
+      ctx.globalAlpha = .35;
+      ctx.drawImage(n, 0, 0, W_, H_);
+      ctx.restore();
+    }
+
+    function text(ctx, str, x, y, font, color, align) {
+      ctx.font = font;
+      ctx.fillStyle = color;
+      ctx.textAlign = align || 'right';
+      ctx.fillText(String(str == null ? '' : str), x, y);
+    }
+
+    function bar(ctx, x, y, w, h, pct, color, bg) {
+      ctx.fillStyle = bg || 'rgba(255,255,255,.07)';
+      rr(ctx, x, y, w, h, h / 2); ctx.fill();
+      var ww = Math.max(0, Math.min(1, pct)) * w;
+      if (ww > 0.5) {
+        ctx.fillStyle = color;
+        rr(ctx, x + w - ww, y, ww, h, h / 2); ctx.fill();
+      }
+    }
+
+    function build(data, opt) {
+      data = data || {};
+      opt = opt || {};
+      if (!fontP && (W.WFX_FONT_AR || opt.fontUrl)) return loadFont(opt.fontUrl).then(function () { return build(data, opt); });
+      return new Promise(function (resolve, reject) {
+        try {
+          var c = D.createElement('canvas');
+          c.width = W_; c.height = H_;
+          var ctx = c.getContext('2d');
+          var gold = css('--gold', '#C6A15B');
+          var gold2 = css('--gold2', '#DEC18A');
+          var bad = css('--bad', '#C0796A');
+          var text1 = css('--text', '#F2EFE8');
+          var text2 = css('--text2', '#B7BEC9');
+          var muted = css('--muted', '#79828F');
+          var faint = css('--faint', '#59616C');
+          var display = (fontReady ? '"wf-ar", ' : '') + css('--f-display', "'Noto Naskh Arabic','Amiri',serif");
+          var ui = (fontReady ? '"wf-ar", ' : '') + css('--f-ui', "'Noto Kufi Arabic',system-ui,sans-serif");
+          var won = data.won === true;
+          var accent = won ? gold2 : bad;
+
+          ctx.direction = 'rtl';
+          ctx.textBaseline = 'alphabetic';
+
+          /* ground */
+          ctx.fillStyle = '#080B10';
+          ctx.fillRect(0, 0, W_, H_);
+          var g1 = ctx.createRadialGradient(540, 1240, 40, 540, 1240, 900);
+          g1.addColorStop(0, 'rgba(198,161,91,.20)');
+          g1.addColorStop(1, 'rgba(198,161,91,0)');
+          ctx.fillStyle = g1;
+          ctx.fillRect(0, 0, W_, H_);
+          var g2 = ctx.createRadialGradient(540, -160, 40, 540, -160, 700);
+          g2.addColorStop(0, 'rgba(222,193,138,.07)');
+          g2.addColorStop(1, 'rgba(222,193,138,0)');
+          ctx.fillStyle = g2;
+          ctx.fillRect(0, 0, W_, H_);
+
+          var vg = ctx.createRadialGradient(540, 620, 320, 540, 620, 900);
+          vg.addColorStop(0, 'rgba(0,0,0,0)');
+          vg.addColorStop(1, 'rgba(0,0,0,.55)');
+          ctx.fillStyle = vg;
+          ctx.fillRect(0, 0, W_, H_);
+
+          /* frame */
+          ctx.strokeStyle = 'rgba(198,161,91,.20)';
+          ctx.lineWidth = 2;
+          rr(ctx, 40, 40, W_ - 80, H_ - 80, 26);
+          ctx.stroke();
+
+          /* header */
+          text(ctx, 'حكم البلدان', 1000, 116, '600 26px ' + ui, gold, 'right');
+          ctx.fillStyle = gold;
+          ctx.save(); ctx.translate(1000 - 168, 106); ctx.rotate(Math.PI / 4);
+          ctx.fillRect(-4, -4, 8, 8); ctx.restore();
+          text(ctx, data.date || '', 80, 116, '400 24px ' + ui, faint, 'left');
+          var hg = ctx.createLinearGradient(80, 0, 1000, 0);
+          hg.addColorStop(0, 'rgba(198,161,91,0)');
+          hg.addColorStop(.5, 'rgba(198,161,91,.55)');
+          hg.addColorStop(1, 'rgba(198,161,91,0)');
+          ctx.fillStyle = hg;
+          ctx.fillRect(80, 148, 920, 1.5);
+
+          /* country */
+          text(ctx, data.country || '', 1000, 268, '700 92px ' + display, text1, 'right');
+          if (data.code) {
+            var cw = 108;
+            ctx.fillStyle = 'rgba(198,161,91,.10)';
+            rr(ctx, 80, 210, cw, 62, 12); ctx.fill();
+            ctx.strokeStyle = 'rgba(198,161,91,.35)'; ctx.lineWidth = 1.5;
+            rr(ctx, 80, 210, cw, 62, 12); ctx.stroke();
+            text(ctx, data.code, 80 + cw / 2, 254, '600 30px ' + ui, gold2, 'center');
+          }
+          text(ctx, data.verdict || (won ? 'ثلاث فترات من الحكم' : 'انتهت الرئاسة'), 1000, 330, '400 30px ' + ui, accent, 'right');
+
+          /* stats */
+          var stats = data.stats || [];
+          var y = 430;
+          for (var i = 0; i < stats.length && i < 5; i++) {
+            var st = stats[i];
+            text(ctx, st.label || '', 1000, y, '400 28px ' + ui, text2, 'right');
+            text(ctx, (st.value != null ? st.value : '') + (st.unit || ''), 80, y, '600 30px ' + ui, text1, 'left');
+            bar(ctx, 80 + 92, y - 14, 1000 - 80 - 92 - 170, 7, (st.value || 0) / (st.max || 100),
+                st.color || gold, 'rgba(255,255,255,.06)');
+            y += 62;
+          }
+
+          /* terms */
+          var terms = data.terms || [];
+          if (terms.length) {
+            var ty = 760;
+            text(ctx, 'الفترات', 1000, ty - 34, '600 24px ' + ui, gold, 'right');
+            for (var j = 0; j < terms.length && j < 4; j++) {
+              var t = terms[j];
+              text(ctx, t.label || ('الفترة ' + (j + 1)), 1000, ty + 30, '400 26px ' + ui, text2, 'right');
+              text(ctx, t.score != null ? String(t.score) : '', 80, ty + 30, '600 30px ' + ui, gold2, 'left');
+              bar(ctx, 80 + 80, ty + 16, 1000 - 80 - 80 - 160, 6, (t.score || 0) / 100, gold2, 'rgba(255,255,255,.06)');
+              ty += 66;
+            }
+          }
+
+          /* score */
+          var sy = 1160;
+          var sg = ctx.createLinearGradient(0, sy - 90, 0, sy);
+          sg.addColorStop(0, gold2); sg.addColorStop(1, gold);
+          ctx.font = '700 132px ' + display;
+          ctx.fillStyle = sg;
+          ctx.textAlign = 'right';
+          ctx.fillText(String(data.score != null ? data.score : '—'), 1000, sy);
+          text(ctx, 'التقييم', 1000, sy + 46, '400 26px ' + ui, muted, 'right');
+
+          /* stamp */
+          ctx.save();
+          ctx.translate(200, 1120);
+          ctx.rotate(-7 * Math.PI / 180);
+          ctx.strokeStyle = accent;
+          ctx.lineWidth = 4;
+          rr(ctx, -105, -62, 210, 124, 8); ctx.stroke();
+          ctx.strokeStyle = 'rgba(198,161,91,.35)';
+          ctx.lineWidth = 1.5;
+          rr(ctx, -95, -52, 190, 104, 5); ctx.stroke();
+          ctx.direction = 'rtl';
+          text(ctx, won ? 'فوز' : 'خسارة', 0, 20, '700 52px ' + display, accent, 'center');
+          ctx.restore();
+
+          /* footer */
+          ctx.fillStyle = 'rgba(198,161,91,.16)';
+          ctx.fillRect(80, 1246, 920, 1);
+          text(ctx, 'galalahmedacc-create.github.io/nile-president-2', 1000, 1292, '400 22px ' + ui, faint, 'right');
+          if (data.days) text(ctx, data.days + ' يوم', 80, 1292, '400 22px ' + ui, faint, 'left');
+
+
+          c.toBlob(function (blob) {
+            if (!blob) { reject(new Error('worldfx: the card could not be rendered')); return; }
+            resolve({ blob: blob, canvas: c, url: URL.createObjectURL(blob), data: data, type: opt.type || 'image/png' });
+          }, opt.type || 'image/png', opt.quality || 0.92);
+        } catch (e) { reject(e); }
+      });
+    }
+
+    function show(data) {
+      return build(data).then(function (res) {
+        var layer = el('div', 'wf-cardshow');
+        var img = el('img', 'wf-cardimg');
+        img.src = res.url;
+        img.alt = '';
+        var bar2 = el('div', 'wf-cardbar');
+        var save = el('a', 'wf-cardsave', { text: 'حفظ الصورة', href: res.url, download: 'hekm-' + (data.code || 'run') + '.png' });
+        var close = el('button', 'wf-cardclose', { text: 'إغلاق' });
+        bar2.appendChild(save);
+        bar2.appendChild(close);
+        layer.appendChild(img);
+        layer.appendChild(bar2);
+        layer.addEventListener('click', function (e) {
+          if (e.target === layer || e.target === close) {
+            if (layer.parentNode) layer.parentNode.removeChild(layer);
+            URL.revokeObjectURL(res.url);
+          }
+        });
+        D.body.appendChild(layer);
+        return res;
+      });
+    }
+
+    return { build: build, show: show, loadFont: loadFont, fontReady: function () { return fontReady; }, width: W_, height: H_ };
+  })();
+
+
+  /* ==========================================================================
+     9c. the year report — one screen at the end of every year
+     ========================================================================== */
+
+  var Year = (function () {
+    var openLayer = null, closer = null;
+
+    function spark(series, color, w, h) {
+      var s = sv('svg', { 'class': 'wf-year-spark', viewBox: '0 0 ' + w + ' ' + h, preserveAspectRatio: 'none' });
+      if (!series || series.length < 2) return s;
+      var min = Math.min.apply(null, series), max = Math.max.apply(null, series);
+      if (max - min < 1) { max = min + 1; }
+      var pts = series.map(function (v, i) {
+        return [i / (series.length - 1) * w, h - 2 - (v - min) / (max - min) * (h - 6)];
+      });
+      var line = pts.map(function (p, i) { return (i ? 'L' : 'M') + px(p[0]) + ' ' + px(p[1]); }).join(' ');
+      var area = sv('path', { d: line + ' L' + w + ' ' + h + ' L0 ' + h + ' Z', 'class': 'wf-year-area' });
+      area.style.fill = color;
+      var path = sv('path', { d: line, 'class': 'wf-year-line' });
+      path.style.stroke = color;
+      s.appendChild(area);
+      s.appendChild(path);
+      return s;
+    }
+
+    function open(data) {
+      data = data || {};
+      if (openLayer) close();
+      var layer = el('div', 'wf-year');
+      var panel = el('div', 'wf-year-panel');
+      var head = el('div', 'wf-year-head');
+      head.appendChild(el('div', 'wf-year-kicker', { text: data.kicker || 'تقرير السنة' }));
+      head.appendChild(el('div', 'wf-year-y', { text: String(data.year != null ? data.year : '') }));
+      panel.appendChild(head);
+      if (data.country) panel.appendChild(el('div', 'wf-year-country', { text: data.country }));
+
+      var rows = el('div', 'wf-year-rows');
+      var stats = data.stats || [];
+      for (var i = 0; i < stats.length; i++) {
+        var st = stats[i];
+        var row = el('div', 'wf-year-row');
+        row.appendChild(el('span', 'wf-year-l', { text: st.label || '' }));
+        var v = el('b', 'wf-year-v');
+        var from = (st.value || 0) - (st.delta || 0);
+        v.textContent = String(state.reduced ? (st.value || 0) : from);
+        row.appendChild(v);
+        var d = el('i', 'wf-year-d');
+        var delta = st.delta || 0;
+        var good = st.good === 'down' ? delta < 0 : delta > 0;
+        d.className = 'wf-year-d ' + (delta === 0 ? 'is-flat' : good ? 'is-good' : 'is-bad');
+        d.textContent = (delta > 0 ? '+' : delta < 0 ? '\u2212' : '') + Math.abs(delta);
+        row.appendChild(d);
+        var barHost = el('div', 'wf-year-bar');
+        row.appendChild(barHost);
+        rows.appendChild(row);
+        (function (host, value, max) {
+          Bars.track(host, { value: state.reduced ? value : Math.max(0, value - (delta || 0)), max: max || 100 });
+          setTimeout(function () { Bars.set(host, value); }, state.reduced ? 0 : 260);
+        })(barHost, st.value || 0, st.max);
+        (function (node, to) {
+          Num.bind(node, { flash: false });
+          setTimeout(function () { Num.set(node, to); }, state.reduced ? 0 : 260);
+        })(v, st.value || 0);
+      }
+      panel.appendChild(rows);
+
+      if (data.series && data.series.length > 1) {
+        var chart = el('div', 'wf-year-chart');
+        chart.appendChild(spark(data.series, data.seriesColor || 'var(--wf-gold2)', 300, 64));
+        var axis = el('div', 'wf-year-axis');
+        axis.appendChild(el('span', null, { text: data.seriesFrom || 'بداية السنة' }));
+        axis.appendChild(el('span', null, { text: data.seriesTo || 'آخر السنة' }));
+        chart.appendChild(axis);
+        panel.appendChild(chart);
+      }
+
+      var dec = data.decision;
+      if (dec) {
+        var box = el('div', 'wf-year-dec');
+        box.appendChild(el('b', null, { text: dec.label || 'أهم قرار' }));
+        box.appendChild(el('span', null, { text: dec.text || '' }));
+        if (dec.choice) box.appendChild(el('em', null, { text: dec.choice }));
+        panel.appendChild(box);
+      }
+
+      if (data.verdict) panel.appendChild(el('div', 'wf-year-verdict', { text: data.verdict }));
+
+      var btn = el('button', 'wf-year-close', { text: data.closeLabel || 'تم' });
+      panel.appendChild(btn);
+      layer.appendChild(panel);
+      D.body.appendChild(layer);
+      openLayer = layer;
+
+      requestAnimationFrame(function () { layer.classList.add('is-in'); });
+
+      var done = false;
+      var finish = function () {
+        if (done) return;
+        done = true;
+        layer.classList.remove('is-in');
+        layer.classList.add('is-out');
+        setTimeout(function () {
+          if (layer.parentNode) layer.parentNode.removeChild(layer);
+          if (openLayer === layer) openLayer = null;
+          if (closer) { closer(); closer = null; }
+        }, state.reduced ? 60 : 320);
+      };
+      btn.addEventListener('click', finish);
+      layer.addEventListener('click', function (e) { if (e.target === layer) finish(); });
+      var onKey = function (e) { if (e.key === 'Escape') finish(); };
+      D.addEventListener('keydown', onKey);
+      var prevCloser = closer;
+      return new Promise(function (res) {
+        closer = function () { D.removeEventListener('keydown', onKey); if (prevCloser) prevCloser(); res(); };
+      });
+    }
+
+    function close() { if (closer) closer(); }
+
+    return { open: open, close: close };
+  })();
+
+
+  /* ==========================================================================
+     9d. auto-bind — the effects survive the game re-rendering its screens
+     ========================================================================== */
+
+  var AutoBind = (function () {
+    var obs = null, root = null, queued = [], raf = 0, live = false;
+
+    var NUM_SEL = '[data-wf-number], .num, .amt, .treasury .amt';
+    var BAR_SEL = '[data-wf-bar], .bar, [data-stat-bar]';
+    var DAN_SEL = '[data-wf-danger]';
+    var OWN = '.wf-map, .wf-scene, .wf-stage, .wf-year, .wf-ticker, .wf-cardshow, .wf-chipland, .wf-bar, .wf-bar-host';
+
+    function isOwn(node) {
+      if (!node || !node.closest) return false;
+      try { return !!node.closest(OWN); } catch (e) { return false; }
+    }
+
+    function optsOf(el2) {
+      return {
+        flash: el2.getAttribute('data-wf-flash') !== 'off',
+        good: el2.getAttribute('data-wf-good') || 'up'
+      };
+    }
+
+    function bindNode(el2) {
+      if (!el2 || el2.nodeType !== 1 || isOwn(el2)) return;
+      if (el2.matches(NUM_SEL)) Num.bind(el2, optsOf(el2));
+      if (el2.matches(BAR_SEL)) Bars.track(el2, {});
+      if (el2.matches(DAN_SEL)) Fx.danger(el2, true);
+      var i, list;
+      list = el2.querySelectorAll(NUM_SEL);
+      for (i = 0; i < list.length; i++) if (!isOwn(list[i])) Num.bind(list[i], optsOf(list[i]));
+      list = el2.querySelectorAll(BAR_SEL);
+      for (i = 0; i < list.length; i++) if (!isOwn(list[i])) Bars.track(list[i], {});
+      list = el2.querySelectorAll(DAN_SEL);
+      for (i = 0; i < list.length; i++) if (!isOwn(list[i])) Fx.danger(list[i], true);
+    }
+
+    function unbindNode(el2) {
+      if (!el2 || el2.nodeType !== 1) return;
+      var i, list;
+      list = el2.matches(NUM_SEL) ? [el2] : [];
+      list = list.concat(Array.prototype.slice.call(el2.querySelectorAll(NUM_SEL)));
+      for (i = 0; i < list.length; i++) Num.unbind(list[i]);
+      list = el2.matches(BAR_SEL) ? [el2] : [];
+      list = list.concat(Array.prototype.slice.call(el2.querySelectorAll(BAR_SEL)));
+      for (i = 0; i < list.length; i++) Bars.untrack(list[i]);
+    }
+
+    function flush() {
+      raf = 0;
+      var batch = queued.splice(0);
+      for (var i = 0; i < batch.length; i++) bindNode(batch[i]);
+    }
+
+    function queue(node) {
+      queued.push(node);
+      if (!raf) raf = requestAnimationFrame(flush);
+    }
+
+    function start(target) {
+      stop();
+      root = typeof target === 'string' ? D.querySelector(target) : (target || D.body);
+      if (!root || !W.MutationObserver) return null;
+      obs = new MutationObserver(function (records) {
+        for (var i = 0; i < records.length; i++) {
+          var r = records[i];
+          for (var a = 0; a < r.addedNodes.length; a++) if (r.addedNodes[a].nodeType === 1) queue(r.addedNodes[a]);
+          for (var b = 0; b < r.removedNodes.length; b++) if (r.removedNodes[b].nodeType === 1) unbindNode(r.removedNodes[b]);
+        }
+      });
+      obs.observe(root, { childList: true, subtree: true });
+      live = true;
+      bindNode(root);
+      return stop;
+    }
+
+    function stop() {
+      if (obs) obs.disconnect();
+      obs = null; live = false;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      queued.length = 0;
+    }
+
+    return { start: start, stop: stop, live: function () { return live; }, flush: flush };
+  })();
+
+
+  /* ==========================================================================
+     9e. wire — fire the scenes from the game's own state, no hand-wiring
+     ========================================================================== */
+
+  var Wire = (function () {
+    var obs = null, opts = null, seen = {}, armed = false, runs = 0, queued = 0;
+
+    function text(v) { return v == null ? '' : String(v); }
+
+    function check() {
+      if (!opts || !opts.state) return;
+      runs++;
+      var s = opts.state();
+      if (!s) return;
+      var phase = text(s.phase);
+      var day = +s.day || 0;
+
+      /* power: the first time the game leaves the picking screen */
+      if (!seen.power && opts.power !== false && phase && phase !== 'start' && phase !== 'pick' && phase !== 'over') {
+        seen.power = true;
+        if (opts.onPower) opts.onPower(s);
+        else Scenes.play('power', {
+          country: opts.country ? opts.country(s) : (s.country || s.name || ''),
+          code: opts.code ? opts.code(s) : (s.code || ''),
+          sub: opts.powerSub || 'الفترة الأولى',
+          kicker: opts.kicker || 'الجمهورية'
+        });
+      }
+
+      /* a new term */
+      var term = +s.term || 1;
+      if (seen.term != null && term > seen.term && phase !== 'over') {
+        Scenes.play('term', {
+          title: opts.termTitle || 'انتهت الفترة',
+          sub: opts.termSub ? opts.termSub(s) : '',
+          kicker: opts.termKicker ? opts.termKicker(s) : '',
+          term: seen.term
+        });
+      }
+      seen.term = term;
+
+      /* election result */
+      var el2 = s.election;
+      if (el2 && !el2.seen && el2.done !== false && (el2.passed === true || el2.passed === false)) {
+        el2.seen = true;
+        Scenes.play('election', {
+          won: el2.passed === true,
+          pct: el2.pct != null ? el2.pct : (el2.percent != null ? el2.percent : null),
+          seats: el2.seats,
+          total: el2.total || 40,
+          label: opts.electionLabel || 'نسبة الأصوات'
+        });
+      }
+
+      /* the end */
+      if (phase === 'over' && !seen.over) {
+        seen.over = true;
+        var win = !!(s.over && s.over.reason === 'win');
+        Scenes.play('game', {
+          win: win,
+          title: opts.endTitle ? opts.endTitle(s) : (win ? 'ثلاث فترات' : 'سقطت'),
+          sub: opts.endSub ? opts.endSub(s) : '',
+          score: opts.score ? opts.score(s) : (s.score != null ? s.score : null)
+        });
+      }
+
+      /* a year just ended: the report opens by itself, the round waits for "تم" */
+      if (opts.year && !seen['y' + day] && (day === 12 || day === 24 || day === 36)) {
+        seen['y' + day] = true;
+        Year.open(opts.year(s, day));
+      }
+
+      /* one line of news per day */
+      if (opts.event && +s.day !== seen.eventDay) {
+        seen.eventDay = +s.day;
+        var ev = opts.event(s);
+        if (ev && ev.text) Ticker.push({ text: ev.text, code: ev.code || '', tone: ev.tone || '' });
+      }
+    }
+
+    function start(o) {
+      stop();
+      opts = o || {};
+      seen = {};
+      var root = opts.root ? (typeof opts.root === 'string' ? D.querySelector(opts.root) : opts.root) : (D.getElementById('app') || D.body);
+      if (root && W.MutationObserver) {
+        obs = new MutationObserver(function () {
+          if (queued) return;                       // a burst of renders = one check
+          queued = requestAnimationFrame(function () { queued = 0; check(); });
+        });
+        obs.observe(root, { childList: true, subtree: true });
+      }
+      armed = true;
+      check();
+      return stop;
+    }
+
+    function stop() {
+      if (obs) obs.disconnect();
+      if (queued) { cancelAnimationFrame(queued); queued = 0; }
+      obs = null; opts = null; armed = false;
+    }
+
+    return {
+      start: start, stop: stop, live: function () { return armed; },
+      stats: function () { return { observers: obs ? 1 : 0, runs: runs, armed: armed }; }
+    };
+  })();
+
   /* ==========================================================================
      10.  public API
      ========================================================================== */
@@ -2082,6 +2818,8 @@
   }
 
   function destroy() {
+    AutoBind.stop();
+    Wire.stop();
     Scenes.destroy();
     MapView.destroy();
     Ticker.destroy();
@@ -2092,6 +2830,8 @@
     if (r) r.classList.remove('wf-reduced', 'wf-q-low', 'wf-q-mid', 'wf-q-high', 'wf-paused', 'wf-rtl');
     var st = D.querySelector('.wf-stage');
     if (st && st.parentNode) st.parentNode.removeChild(st);
+    var yr = D.querySelector('.wf-year');
+    if (yr && yr.parentNode) yr.parentNode.removeChild(yr);
     state.booted = false;
   }
 
@@ -2103,6 +2843,11 @@
     pause: pause,
     resume: resume,
     scan: scan,
+    autoBind: function (root, opt) { return AutoBind.start(root, opt); },
+    wire: function (o) { return Wire.start(o); },
+    wireStats: function () { return Wire.stats(); },
+    wireStop: function () { Wire.stop(); },
+    autoBindStop: function () { AutoBind.stop(); },
     destroy: destroy,
     debug: function () {
       var m = MapView.instance;
@@ -2114,6 +2859,9 @@
         paused: state.paused,
         dir: state.dir,
         loop: Loop.stats(),
+        bound: { numbers: Num._list.length, bars: Bars._list.length },
+        wire: Wire.stats(),
+        scenes: Scenes.plays(),
         map: m ? {
           player: m.player,
           nations: m.nations.length,
@@ -2153,6 +2901,17 @@
       pulse: function (el2) { Fx.pulse(el2); },
       stamp: function (el2) { Fx.stamp(el2); },
       flash: function (c, ms) { Fx.flash(c, ms); }
+    },
+    year: {
+      open: function (d) { return Year.open(d); },
+      close: function () { Year.close(); }
+    },
+    card: {
+      build: function (d, o) { return Card.build(d, o); },
+      loadFont: function (u) { return Card.loadFont(u); },
+      fontReady: function () { return Card.fontReady(); },
+      show: function (d) { return Card.show(d); },
+      get size() { return { width: Card.width, height: Card.height }; }
     },
     ticker: {
       init: function (o) { return Ticker.init(o); },
