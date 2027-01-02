@@ -26,7 +26,7 @@
 const fs = require('fs'), vm = require('vm'), path = require('path');
 
 const GAME_FILES = ['data.js','data2.js','wb.js','countries.js','maps.js','events.js',
-                    'data3.js','content-pack.js','events-clean.js','gen.js','adapter.js','balance.js','pack32.js'];
+                    'data3.js','content-pack.js','events-clean.js','gen.js','adapter.js','bias.js','balance.js','pack32.js'];
 
 function loadGame(enginePath, adapterPath){
   const dir = __dirname;
