@@ -31,9 +31,17 @@
         /* مفيش ملف للبلد: الديك المولّد موجود في gen.js — نبنيه في الذاكرة، صفر تحميل.
            pack32 الكامل آخر حل بس. */
         try {
-          var G = window.genCards || (window.NILE && window.NILE.genCards);
-          if (G) {
-            var deck = G(code) || [];
+          var G = window.genCards;
+          var co = null;
+          var lists = [window.WB || [], window.COUNTRIES || []];
+          for (var li = 0; li < lists.length && !co; li++) {
+            for (var lj = 0; lj < lists[li].length; lj++) {
+              var x = lists[li][lj];
+              if ((x.c || x.code) === code) { co = x; break; }
+            }
+          }
+          if (G && co) {
+            var deck = G(co) || [];
             if (deck.length) {
               window.COUNTRY_CARDS = window.COUNTRY_CARDS || {};
               window.COUNTRY_CARDS[code] = deck;
