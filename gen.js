@@ -320,6 +320,12 @@
       var hasFree = card.opts.some(function (o) { return !(o.e && o.e.m <= -8); });
       if (!hasFree) card.opts.push({ t: 'أجّل القرار واشتغل بالمتاح', e: { p: -2, e: -1, m: 0 }, out: 'الملف اتأجل. مفيش فلوس اتصرفت، والضغط زاد شوية.' });
     });
+    /* مواءمة المولّد مع المكتوب: صفر أثر خزينة، و +1 أمن لكل اختيار (المكتوب s أعلى) */
+    out.forEach(function (card) {
+      (card.opts || []).forEach(function (o) {
+        if (o.e) { delete o.e.m; o.e.s = (typeof o.e.s === 'number' ? o.e.s : 0) + 1; }
+      });
+    });
     window.__genCache[code] = out;
     if (window.COUNTRY_CARDS) {
       var cur = window.COUNTRY_CARDS[code] || [];
